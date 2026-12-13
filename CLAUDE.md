@@ -8,8 +8,15 @@ This holds until the owner says otherwise; edit this line to change it.
 
 ## What this is
 
-A Purdue Global IT499 capstone: a community wellness site with mood tracking,
-a prayer wall, a marketplace for shared resources, and a help board.
+A member-facing community wellness space — mood check-ins, a peer support wall,
+a marketplace for shared resources, and a help board. It originated as a Purdue
+Global IT499 capstone and is now published as a module preview from MyVital
+Harmony at https://vitalconnect.myvitalharmony.com.
+
+**Brand.** The palette follows MyVital Harmony: brand teal `#00715a` (their own
+`theme-color`), gold `#c9a227` as the accent. Keep `theme-color` on every page in
+step with `--brand`, and re-check contrast after any palette change — the whole
+light/dark token set is verified to WCAG AA.
 
 **The architecture is a constraint, not an accident.** Plain HTML, CSS, and
 JavaScript — no build step, no dependencies, no server, no framework. It has
@@ -73,11 +80,36 @@ Run both before pushing. The browser suite fails the run on any console error.
 
 ## Deploying
 
-GitHub Pages builds from `main` — https://tovi91-hub.github.io/VitalConnect/.
+GitHub Pages builds from `main` and serves https://vitalconnect.myvitalharmony.com.
 Nothing is live until a PR merges. Hard-refresh after a CSS change.
 
-## Not a real service
+The `CNAME` file at the repository root is what binds the hostname to Pages.
+**Never delete or rename it** — doing so drops the site back to
+`tovi91-hub.github.io/VitalConnect/` and breaks every canonical URL. DNS for
+`myvitalharmony.com` is managed in Vercel, under the `sedjro-s-projects` team.
 
-Academic project, browser-only, no server and no secret. Anyone with the
-device can read or edit LocalStorage. It is not a medical, counselling, or
-emergency service, and the crisis line in the footer stays.
+`sitemap.xml` lists only the six public pages. The eight session-guarded pages
+and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a
+crawler only ever sees their redirect to the sign-in screen. If you add a page,
+update both files.
+
+## Marketing copy: what must stay true
+
+The site is now customer-facing under a real healthcare brand, so the honesty
+bar is higher than for coursework, not lower.
+
+- **Never fabricate** testimonials, customer logos, case studies, user counts,
+  uptime figures, or certifications (HIPAA, SOC 2, ISO). If a claim needs a real
+  number, ask for it rather than inventing a plausible one.
+- **Never imply it is a live multi-user service.** It is not: posts are not
+  shared between members or devices. The preview notice on the homepage, and the
+  `Preview scope` section in `policies.html`, say so and must not be softened.
+- **Never suggest it is fit for real client or patient data.** It has no server,
+  no secret, and no access control beyond a LocalStorage session.
+- Claims that *are* true and worth making: no data transmitted, no third-party
+  scripts, no external dependencies, salted and stretched passwords, account
+  deletion that scrubs other members' records, WCAG AA contrast in both themes.
+
+Browser-only, no server and no secret. Anyone with the device can read or edit
+LocalStorage. It is not a medical, counselling, or emergency service, and the
+crisis line in the footer stays.

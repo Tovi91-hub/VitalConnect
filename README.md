@@ -1,9 +1,10 @@
 # VitalConnect
 
-A community wellness platform: mood tracking, a prayer wall, a marketplace for
-shared resources, and a board for practical help. Built as a Purdue Global
-IT499 capstone for static hosting — plain HTML, CSS, and JavaScript, no build
-step, no dependencies, no server.
+A member-facing community wellness space: mood check-ins, a peer support wall, a
+marketplace for shared resources, and a board for practical help. Published as a
+module preview from [MyVital Harmony](https://myvitalharmony.com) at
+<https://vitalconnect.myvitalharmony.com> — plain HTML, CSS, and JavaScript, no
+build step, no dependencies, no server.
 
 ## Running it
 
@@ -32,9 +33,14 @@ LocalStorage in your browser's developer tools and reload.
 
 ## Deploying
 
-Upload the repository contents to the hosting space with `index.html` at the
-root. Keep every file in the same folder — all paths are relative. Nothing
-needs to be compiled or installed.
+GitHub Pages builds from `main` and serves
+<https://vitalconnect.myvitalharmony.com>. The `CNAME` file at the repository
+root is what binds that hostname to Pages — deleting it drops the custom domain
+back to `tovi91-hub.github.io/VitalConnect/`.
+
+Anywhere else, upload the repository contents with `index.html` at the root.
+Keep every file in the same folder — all paths are relative. Nothing needs to be
+compiled or installed.
 
 ## How it is organised
 
@@ -114,6 +120,6 @@ HTTP and from `file://` as well as over HTTPS.
 
 ---
 
-VitalConnect is an academic project. It is not a medical, counselling, or
-emergency service. In a crisis in the US, call or text **988** for the Suicide
-& Crisis Lifeline.
+VitalConnect is a preview. It is not a medical, counselling, or emergency
+service, and it must not be used with real client or patient information. In a
+crisis in the US, call or text **988** for the Suicide & Crisis Lifeline.

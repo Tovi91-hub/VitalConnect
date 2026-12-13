@@ -3,12 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Home | VitalConnect</title>
-  <meta name="description" content="VitalConnect is a community wellness platform for mood tracking, prayer support, shared resources, and practical help, built as a Purdue Global IT499 capstone.">
-  <meta name="theme-color" content="#0f4c81">
-  <meta property="og:title" content="Home | VitalConnect">
-  <meta property="og:description" content="VitalConnect is a community wellness platform for mood tracking, prayer support, shared resources, and practical help, built as a Purdue Global IT499 capstone.">
+  <title>VitalConnect — community care between appointments</title>
+  <meta name="description" content="Mood check-ins, peer support, shared resources and practical help — a member-facing community space for clinics and wellness practices. A MyVital Harmony module preview.">
+  <meta name="theme-color" content="#00715a">
+  <link rel="canonical" href="https://vitalconnect.myvitalharmony.com/">
+  <meta property="og:title" content="VitalConnect — community care between appointments">
+  <meta property="og:description" content="Mood check-ins, peer support, shared resources and practical help — a member-facing community space for clinics and wellness practices. A MyVital Harmony module preview.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vitalconnect.myvitalharmony.com/">
+  <meta property="og:site_name" content="MyVital Harmony">
+  <meta property="og:image" content="https://vitalconnect.myvitalharmony.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="VitalConnect, a community wellness module from MyVital Harmony">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VitalConnect — community care between appointments">
+  <meta name="twitter:description" content="Mood check-ins, peer support, shared resources and practical help — a member-facing community space for clinics and wellness practices. A MyVital Harmony module preview.">
+  <meta name="twitter:image" content="https://vitalconnect.myvitalharmony.com/og-image.png">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script>
@@ -24,6 +35,20 @@
         );
       } catch (error) { /* Storage blocked; the light default applies. */ }
     })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "VitalConnect",
+    "url": "https://vitalconnect.myvitalharmony.com/",
+    "description": "A member-facing community wellness space \u2014 mood check-ins, peer support, shared resources and practical help.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "MyVital Harmony",
+      "url": "https://myvitalharmony.com"
+    }
+  }
   </script>
 </head>
 <body>
@@ -41,61 +66,137 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="eyebrow">Community wellness platform</span>
-          <h1>Support, wellness, and connection in one secure community space.</h1>
+          <span class="eyebrow">A MyVital Harmony module · Preview</span>
+          <h1>Care that continues between appointments.</h1>
           <p class="lead">
-            VitalConnect helps members track how they are doing, ask for prayer, share
-            what they can spare, and request practical help — in a calm, private space
-            that runs entirely in the browser.
+            Mood check-ins, peer support, shared resources and practical help — a
+            member-facing community space your practice can run alongside scheduling
+            and visits, under your own brand.
           </p>
           <div class="badge-row">
-            <a class="btn" href="register.html">Create your account</a>
-            <a class="btn-ghost" href="login.html">Member login</a>
+            <a class="btn" href="register.html">Explore the preview</a>
+            <a class="btn-ghost" href="login.html">Sign in with a demo account</a>
             <a class="btn-ghost" href="about.html">How it works</a>
           </div>
+          <p class="mini" style="margin-top:16px">
+            Nothing to install and no card required. Accounts in this preview are
+            created in your own browser.
+          </p>
         </div>
         <div class="hero-card">
-          <h2>Built for real use</h2>
+          <h2>What members get</h2>
           <ul class="feature-list">
-            <li><strong>Private by design.</strong> Your account, mood entries, and posts stay in your own browser. Nothing is sent to a server.</li>
-            <li><strong>Works anywhere.</strong> Plain HTML, CSS, and JavaScript, so it deploys to any static hosting space without a database.</li>
-            <li><strong>Genuinely usable.</strong> Full keyboard support, a dark theme, and a layout that works on a phone as well as a laptop.</li>
+            <li><strong>A check-in that takes seconds.</strong> A mood, an energy level, an optional note — enough to make a pattern visible without becoming a chore.</li>
+            <li><strong>Support they can see.</strong> Requests go up on a shared wall and others mark that they are holding them in mind, so encouragement is visible rather than assumed.</li>
+            <li><strong>Help that is practical.</strong> A ride, a meal, a spare cot. Members offer what they have and ask for what they need.</li>
           </ul>
         </div>
       </div>
     </section>
 
     <section class="section">
+      <div class="container">
+        <div class="notice info">
+          <strong>This is a working preview.</strong> Every feature runs, but the whole
+          application lives in your browser: accounts, check-ins and posts are stored on
+          this device only. They are not sent to any server, are not shared between
+          members, and will not appear on another device. Please do not enter real
+          client or patient information.
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
       <div class="container grid grid-3">
-        <div class="kpi"><strong>14</strong><span>Linked, working pages</span></div>
-        <div class="kpi"><strong>100%</strong><span>Static hosting compatible</span></div>
-        <div class="kpi"><strong>0</strong><span>External dependencies</span></div>
+        <div class="kpi"><strong>4</strong><span>Member-facing tools in one space</span></div>
+        <div class="kpi"><strong>~15s</strong><span>To complete a daily check-in</span></div>
+        <div class="kpi"><strong>0</strong><span>Member data leaves the device</span></div>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
-        <h2 class="center">What members can do</h2>
+        <h2 class="center">Everything members need, under your brand</h2>
         <div class="grid grid-3" style="margin-top:24px">
           <article class="card">
-            <h3>Track how you are doing</h3>
+            <h3>Daily check-ins</h3>
             <p class="mini">
-              Log a mood in about fifteen seconds, add a note if you want to, and watch
-              the trend build over days and weeks. Export it as a CSV whenever you like.
+              Members log a mood and energy level in about fifteen seconds, with an
+              optional note. Short enough to do on a commute, structured enough to
+              chart.
             </p>
           </article>
           <article class="card">
-            <h3>Ask for prayer</h3>
+            <h3>Peer support wall</h3>
             <p class="mini">
-              Post a request to the wall and see who is praying with you. Members can
-              mark that they are praying, so support is visible rather than assumed.
+              A place to ask for encouragement and to answer someone else's ask.
+              Members mark that they are supporting a request, so the response is
+              visible to the person who posted it.
             </p>
           </article>
           <article class="card">
-            <h3>Give and receive help</h3>
+            <h3>Shared resources</h3>
             <p class="mini">
-              Offer items or services in the marketplace, or post a practical need on
-              the help board and let neighbours volunteer.
+              A marketplace for what members can spare — equipment, materials, time or
+              skills — with photos, claiming, and a clear record of what is still
+              available.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Practical help board</h3>
+            <p class="mini">
+              Concrete needs with an urgency level, and a one-tap way for others to
+              volunteer. The gap between &ldquo;someone should help&rdquo; and someone
+              actually helping.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Trends and export</h3>
+            <p class="mini">
+              Members see their own history as a chart and a breakdown, filter it by
+              range or mood, and export the raw entries as CSV to bring to an
+              appointment.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Accessible by default</h3>
+            <p class="mini">
+              Full keyboard operation, labelled controls, live-region announcements, a
+              dark theme, and colour contrast verified to WCAG AA in both themes.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2>Privacy by construction</h2>
+        <p class="lead">
+          There is no server to breach because there is no server. The application is
+          plain HTML, CSS and JavaScript, and everything a member writes stays in their
+          own browser storage.
+        </p>
+        <div class="grid grid-3" style="margin-top:24px">
+          <article class="card">
+            <h3>Nothing is transmitted</h3>
+            <p class="mini">
+              No account, check-in or post is sent anywhere. There are no analytics
+              scripts, no third-party embeds, and no external dependencies to audit.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Passwords are never stored in the clear</h3>
+            <p class="mini">
+              Each one is salted, stretched over 2,000 rounds of SHA-256, and compared
+              in constant time — the same handling you would expect server-side.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Members can erase themselves</h3>
+            <p class="mini">
+              Deleting an account removes the profile and its posts, and scrubs the
+              address from other members' records. Nothing is retained for analytics.
             </p>
           </article>
         </div>
@@ -104,15 +205,20 @@
 
     <section class="section">
       <div class="container card center">
-        <h2>Ready to join?</h2>
+        <h2>See it working</h2>
         <p class="lead" style="margin-inline:auto">
-          Creating an account takes a minute, and you can explore everything with the
-          demo login first.
+          Sign in with the demo account to browse a populated community, or create your
+          own in the preview. Both take under a minute.
         </p>
         <div class="badge-row" style="justify-content:center">
-          <a class="btn" href="register.html">Create account</a>
-          <a class="btn-ghost" href="login.html">Use the demo account</a>
+          <a class="btn" href="login.html">Open the demo</a>
+          <a class="btn-ghost" href="register.html">Create a preview account</a>
         </div>
+        <p class="mini" style="margin-top:16px">
+          VitalConnect is a module preview from
+          <a href="https://myvitalharmony.com">MyVital Harmony</a>, the operating system
+          for independent healthcare and wellness businesses.
+        </p>
       </div>
     </section>
   </main>

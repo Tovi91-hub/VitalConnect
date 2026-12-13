@@ -15,9 +15,9 @@
 :root {
   color-scheme: light;
 
-  --brand: #0f4c81;
-  --brand-strong: #0b365d;
-  --brand-soft: #edf4fb;
+  --brand: #00715a;
+  --brand-strong: #004d3d;
+  --brand-soft: #e6f3ef;
   --accent: #c9a227;
   --accent-strong: #8a6f14;
   --accent-soft: #fbf3dc;
@@ -59,7 +59,7 @@
 
   --shadow-sm: 0 1px 2px rgba(16, 32, 51, .06), 0 1px 3px rgba(16, 32, 51, .08);
   --shadow-md: 0 4px 12px rgba(16, 32, 51, .07), 0 12px 28px rgba(16, 32, 51, .06);
-  --shadow-lg: 0 18px 50px rgba(15, 76, 129, .16);
+  --shadow-lg: 0 18px 50px rgba(0, 113, 90, .16);
 
   --radius-sm: 10px;
   --radius: 16px;
@@ -75,7 +75,7 @@
   --space-7: 48px;
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --focus-ring: 0 0 0 3px rgba(15, 76, 129, .38);
+  --focus-ring: 0 0 0 3px rgba(0, 113, 90, .38);
   --header-height: 72px;
   --on-brand: #ffffff;
 }
@@ -85,9 +85,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --brand: #6aa9e0;
-  --brand-strong: #8dc0ec;
-  --brand-soft: #17293d;
+  --brand: #5ec4a8;
+  --brand-strong: #7fd4bc;
+  --brand-soft: #102b25;
   --accent: #e2bd48;
   --accent-strong: #f0d071;
   --accent-soft: #2c2513;
@@ -131,8 +131,8 @@
   --shadow-md: 0 6px 18px rgba(0, 0, 0, .45);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, .55);
 
-  --focus-ring: 0 0 0 3px rgba(106, 169, 224, .48);
-  --on-brand: #07121f;
+  --focus-ring: 0 0 0 3px rgba(94, 196, 168, .48);
+  --on-brand: #042018;
 }
 
 /* ==================================================================== *
@@ -298,7 +298,7 @@ p:last-child { margin-bottom: 0; }
   place-items: center;
   width: 32px; height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0f4c81, #c9a227);
+  background: linear-gradient(135deg, #00715a, #c9a227);
   color: #fff;
   font-weight: 700;
   font-size: .8rem;
@@ -495,7 +495,7 @@ button[disabled] { opacity: .6; cursor: not-allowed; }
   gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #0f4c81, #1f6aa5);
+  background: linear-gradient(135deg, #00715a, #00976f);
   color: #fff;
   box-shadow: var(--shadow-md);
 }
