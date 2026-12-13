@@ -109,6 +109,13 @@ record and it will never be served. The apex serves the MyVital Harmony app
 from Vercel; `vitalconnect` is a separate `CNAME` to `tovi91-hub.github.io`,
 set to **DNS only** (grey cloud) so GitHub can issue the TLS certificate.
 
+Once the `CNAME` file is on `main`, GitHub redirects the old github.io address
+to the custom domain, so the site is unreachable until the DNS record exists.
+`myvitalharmony.com` sends HSTS with `includeSubDomains`, so browsers insist on
+HTTPS here too: after DNS resolves, wait for GitHub's certificate, then turn on
+**Enforce HTTPS** in Settings → Pages. Order: CNAME merged → DNS record → certificate
+→ Enforce HTTPS, back to back. DNS changes are an owner approval gate.
+
 `sitemap.xml` lists only the six public pages. The eight session-guarded pages
 and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a
 crawler only ever sees their redirect to the sign-in screen. If you add a page,
@@ -125,6 +132,9 @@ bar is higher than for coursework, not lower.
 - **Never imply it is a live multi-user service.** It is not: posts are not
   shared between members or devices. The preview notice on the homepage, and the
   `Preview scope` section in `policies.html`, say so and must not be softened.
+- **Never invent metrics** (time-to-check-in, engagement) or features it lacks
+  (white-label branding, practice-side deployment). The password handling is
+  deliberately *not* described as server-grade: `policies.html` says it isn't.
 - **Never suggest it is fit for real client or patient data.** It has no server,
   no secret, and no access control beyond a LocalStorage session.
 - Claims that *are* true and worth making: no data transmitted, no third-party
