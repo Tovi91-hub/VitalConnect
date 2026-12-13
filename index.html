@@ -53,6 +53,58 @@
 </head>
 <body>
   <div id="app-header"></div>
+
+  <!-- Icon sprite. Inline so there is no second request and no external file:
+       the page must work from file:// as well as from the domain. Icons are
+       stroked with currentColor, so they follow the theme automatically. -->
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-tap" viewBox="0 0 24 24">
+        <path d="M9 11V6.5a1.5 1.5 0 0 1 3 0V11"/>
+        <path d="M12 11V9.5a1.5 1.5 0 0 1 3 0V11"/>
+        <path d="M15 11v-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7l-2-3a1.6 1.6 0 0 1 2.5-2L9 15"/>
+      </symbol>
+      <symbol id="i-trend" viewBox="0 0 24 24">
+        <path d="M3 20h18"/>
+        <path d="M4 15l4.5-5 3.5 3.5L20 5"/>
+        <path d="M15.5 5H20v4.5"/>
+      </symbol>
+      <symbol id="i-export" viewBox="0 0 24 24">
+        <path d="M12 3v11"/>
+        <path d="M8.5 10.5L12 14l3.5-3.5"/>
+        <path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16"/>
+      </symbol>
+      <symbol id="i-offline" viewBox="0 0 24 24">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
+        <path d="M10.5 18.5h3"/>
+        <path d="M9.5 8.5l5 4M14.5 8.5l-5 4"/>
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24">
+        <path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>
+      </symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24">
+        <rect x="2.5" y="6" width="19" height="12" rx="2.5"/>
+        <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>
+      </symbol>
+      <symbol id="i-nosignal" viewBox="0 0 24 24">
+        <path d="M3.5 3.5l17 17"/>
+        <path d="M5 12.5a9.5 9.5 0 0 1 3.2-2.2M19 12.5a9.5 9.5 0 0 0-7.8-2.9"/>
+        <path d="M8.5 16a5 5 0 0 1 1.7-1.2M15.5 16a5 5 0 0 0-1.6-1.2"/>
+        <path d="M12 19.5h.01"/>
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/>
+        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        <path d="M12 14v2.5"/>
+      </symbol>
+      <symbol id="i-erase" viewBox="0 0 24 24">
+        <path d="M4 20h16"/>
+        <path d="M8.5 16.5l-3-3a1.8 1.8 0 0 1 0-2.5l7-7a1.8 1.8 0 0 1 2.5 0l3.5 3.5a1.8 1.8 0 0 1 0 2.5l-6.5 6.5z"/>
+        <path d="M9 7.5l6 6"/>
+      </symbol>
+    </defs>
+  </svg>
+
   <main id="main-content">
     <noscript>
       <div class="container" style="padding:24px 0">
@@ -89,6 +141,43 @@
 
     <section class="section">
       <div class="container">
+        <h2 class="center">This is what a month looks like</h2>
+        <p class="lead center measure">
+          One tap is forgettable. Thirty of them are a picture &mdash; and the
+          picture is the part you cannot get from memory.
+        </p>
+        <figure class="trend-figure">
+  <svg class="trend-chart" viewBox="0 0 760 240" role="img"
+       aria-label="Example chart: a month of daily check-ins, dipping low around week two and recovering by week four.">
+    <defs>
+      <linearGradient id="tcFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" class="tc-stop-top"/>
+        <stop offset="100%" class="tc-stop-bottom"/>
+      </linearGradient>
+    </defs>
+      <line class="tc-grid" x1="44" y1="18.0" x2="744" y2="18.0"/>
+      <text class="tc-axis" x="34" y="22.0" text-anchor="end">Good</text>
+      <line class="tc-grid" x1="44" y1="112.0" x2="744" y2="112.0"/>
+      <text class="tc-axis" x="34" y="116.0" text-anchor="end">Even</text>
+      <line class="tc-grid" x1="44" y1="206.0" x2="744" y2="206.0"/>
+      <text class="tc-axis" x="34" y="210.0" text-anchor="end">Low</text>
+      <path class="tc-area" d="M 44.0 65.0 C 48.0 65.0, 60.1 57.2, 68.1 65.0 C 76.2 72.8, 84.2 112.0, 92.3 112.0 C 100.3 112.0, 108.4 65.0, 116.4 65.0 C 124.5 65.0, 132.5 104.2, 140.6 112.0 C 148.6 119.8, 156.6 104.2, 164.7 112.0 C 172.7 119.8, 180.8 159.0, 188.8 159.0 C 196.9 159.0, 204.9 112.0, 213.0 112.0 C 221.0 112.0, 229.1 151.2, 237.1 159.0 C 245.1 166.8, 253.2 151.2, 261.2 159.0 C 269.3 166.8, 277.3 206.0, 285.4 206.0 C 293.4 206.0, 301.5 166.8, 309.5 159.0 C 317.6 151.2, 325.6 151.2, 333.7 159.0 C 341.7 166.8, 349.7 206.0, 357.8 206.0 C 365.8 206.0, 373.9 166.8, 381.9 159.0 C 390.0 151.2, 398.0 166.8, 406.1 159.0 C 414.1 151.2, 422.2 112.0, 430.2 112.0 C 438.3 112.0, 446.3 159.0, 454.3 159.0 C 462.4 159.0, 470.4 119.8, 478.5 112.0 C 486.5 104.2, 494.6 119.8, 502.6 112.0 C 510.7 104.2, 518.7 65.0, 526.8 65.0 C 534.8 65.0, 542.9 112.0, 550.9 112.0 C 558.9 112.0, 567.0 72.8, 575.0 65.0 C 583.1 57.2, 591.1 65.0, 599.2 65.0 C 607.2 65.0, 615.3 72.8, 623.3 65.0 C 631.4 57.2, 639.4 18.0, 647.4 18.0 C 655.5 18.0, 663.5 57.2, 671.6 65.0 C 679.6 72.8, 687.7 72.8, 695.7 65.0 C 703.8 57.2, 711.8 18.0, 719.9 18.0 C 727.9 18.0, 740.0 57.2, 744.0 65.0 L 744.0 206.0 L 44.0 206.0 Z"/>
+      <path class="tc-line" d="M 44.0 65.0 C 48.0 65.0, 60.1 57.2, 68.1 65.0 C 76.2 72.8, 84.2 112.0, 92.3 112.0 C 100.3 112.0, 108.4 65.0, 116.4 65.0 C 124.5 65.0, 132.5 104.2, 140.6 112.0 C 148.6 119.8, 156.6 104.2, 164.7 112.0 C 172.7 119.8, 180.8 159.0, 188.8 159.0 C 196.9 159.0, 204.9 112.0, 213.0 112.0 C 221.0 112.0, 229.1 151.2, 237.1 159.0 C 245.1 166.8, 253.2 151.2, 261.2 159.0 C 269.3 166.8, 277.3 206.0, 285.4 206.0 C 293.4 206.0, 301.5 166.8, 309.5 159.0 C 317.6 151.2, 325.6 151.2, 333.7 159.0 C 341.7 166.8, 349.7 206.0, 357.8 206.0 C 365.8 206.0, 373.9 166.8, 381.9 159.0 C 390.0 151.2, 398.0 166.8, 406.1 159.0 C 414.1 151.2, 422.2 112.0, 430.2 112.0 C 438.3 112.0, 446.3 159.0, 454.3 159.0 C 462.4 159.0, 470.4 119.8, 478.5 112.0 C 486.5 104.2, 494.6 119.8, 502.6 112.0 C 510.7 104.2, 518.7 65.0, 526.8 65.0 C 534.8 65.0, 542.9 112.0, 550.9 112.0 C 558.9 112.0, 567.0 72.8, 575.0 65.0 C 583.1 57.2, 591.1 65.0, 599.2 65.0 C 607.2 65.0, 615.3 72.8, 623.3 65.0 C 631.4 57.2, 639.4 18.0, 647.4 18.0 C 655.5 18.0, 663.5 57.2, 671.6 65.0 C 679.6 72.8, 687.7 72.8, 695.7 65.0 C 703.8 57.2, 711.8 18.0, 719.9 18.0 C 727.9 18.0, 740.0 57.2, 744.0 65.0"/>
+      <circle class="tc-low" cx="285.4" cy="206.0" r="5"/>
+      <circle class="tc-now" cx="744.0" cy="65.0" r="5"/>
+      <text class="tc-axis" x="44" y="230">Day 1</text>
+      <text class="tc-axis" x="744" y="230" text-anchor="end">Day 30</text>
+  </svg>
+  <figcaption class="mini">
+    An example month, not real data. The dip around week two is the kind of
+    thing that is invisible while you are living it and obvious once it is drawn.
+  </figcaption>
+</figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
         <h2>We cannot read your entries. Nobody can.</h2>
         <p class="lead">
           There is no server. Not a locked-down one, not an encrypted one &mdash; none.
@@ -98,6 +187,7 @@
         </p>
         <div class="grid grid-3" style="margin-top:24px">
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-nosignal"/></svg>
             <h3>Nothing is transmitted</h3>
             <p class="mini">
               No analytics, no tracking pixels, no third-party scripts, no external
@@ -106,6 +196,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>
             <h3>Your password is never stored in the clear</h3>
             <p class="mini">
               If you make an account, the password is salted, stretched over 2,000
@@ -115,6 +206,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-erase"/></svg>
             <h3>You can erase yourself completely</h3>
             <p class="mini">
               Deleting your account removes your profile, your entries and your posts,
@@ -136,6 +228,7 @@
         <h2 class="center">One tap a day. That is the entire commitment.</h2>
         <div class="grid grid-3" style="margin-top:24px">
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-tap"/></svg>
             <h3>A check-in, not a journal</h3>
             <p class="mini">
               Pick a mood, set an energy level, add a line if you want to. Short enough
@@ -144,6 +237,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-trend"/></svg>
             <h3>The pattern, drawn for you</h3>
             <p class="mini">
               Your history as a chart and a breakdown, filtered by range or by mood,
@@ -151,6 +245,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-export"/></svg>
             <h3>Something to bring to an appointment</h3>
             <p class="mini">
               Export every entry as CSV. &ldquo;I have been low most of this month&rdquo;
@@ -158,6 +253,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-offline"/></svg>
             <h3>Works without a connection</h3>
             <p class="mini">
               No install, no app store, no account required to start. Once the page has
@@ -166,6 +262,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg>
             <h3>Readable at 2am</h3>
             <p class="mini">
               A dark theme that is genuinely dark, type that stays legible, and colour
@@ -173,6 +270,7 @@
             </p>
           </article>
           <article class="card">
+            <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-keyboard"/></svg>
             <h3>Fully keyboard operable</h3>
             <p class="mini">
               Every control reachable and labelled, with live-region announcements for
