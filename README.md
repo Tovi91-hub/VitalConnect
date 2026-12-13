@@ -70,10 +70,20 @@ data saved by an earlier version rather than discarding it.
 
 ```bash
 node tests/core.test.mjs     # 45 unit tests, no dependencies
+node tests/site.test.mjs     # 142 static checks, no dependencies
 
 npx http-server -p 8127 -s . # in one terminal
-node tests/e2e.mjs           # 93 browser checks (needs Playwright)
+node tests/e2e.mjs           # 100 browser checks (needs Playwright)
 ```
+
+All three run on every pull request and on every push to `main`, via
+`.github/workflows/ci.yml`.
+
+The static suite checks what the markup and the design system promise: WCAG AA
+contrast for all 12 colour pairings in both themes, well-formed CSS with no
+undefined custom properties, one canonical URL and one description per page,
+`theme-color` in step with the brand token, and every session-guarded page
+marked `noindex`, disallowed in `robots.txt`, and kept out of `sitemap.xml`.
 
 The end-to-end suite covers sign-in and the auth guard, full create/read/
 update/delete on every board, ownership rules, mobile navigation, keyboard
@@ -83,7 +93,8 @@ reports any error.
 
 ## Notes on security
 
-This is coursework, and it is worth being precise about what that means.
+This began as coursework and is now published as a preview, and it is worth
+being precise about what that means.
 
 **What is done properly.** Passwords are never stored in plaintext: each is
 salted and stretched over 2,000 rounds of SHA-256, compared in constant time,

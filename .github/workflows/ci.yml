@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests (core.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run unit tests
+        run: node tests/core.test.mjs
+
+  site:
+    name: Static site checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check metadata, contrast, sitemap and CNAME
+        run: node tests/site.test.mjs
+
+  browser:
+    name: Browser tests (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Playwright is installed globally, not as a project dependency: this
+      # repo stays free of package.json and node_modules on purpose.
+      # tests/e2e.mjs resolves it through `npm root -g`.
+      - name: Install Playwright
+        run: |
+          npm install --global playwright@1.63.0
+          npx --yes playwright@1.63.0 install --with-deps chromium
+
+      - name: Serve the site
+        run: |
+          npx --yes http-server -p 8127 -s . > /tmp/http-server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8127/index.html > /dev/null; then
+              echo "server up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::static server never came up on port 8127"
+          cat /tmp/http-server.log
+          exit 1
+
+      - name: Run browser tests
+        run: node tests/e2e.mjs
+
+      - name: Server log
+        if: failure()
+        run: cat /tmp/http-server.log || true

@@ -47,6 +47,7 @@ Anything a feature file calls has to be re-exported on `VitalConnect` in
 
 ```bash
 node tests/core.test.mjs        # 45 unit tests, no dependencies
+node tests/site.test.mjs        # 142 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
 node tests/e2e.mjs              # 100 browser checks (Playwright)
@@ -55,7 +56,20 @@ node tests/e2e.mjs              # 100 browser checks (Playwright)
 Playwright is installed globally, not in the project. Resolve it through
 `npm root -g` — a bare `import 'playwright'` fails under ESM.
 
-Run both before pushing. The browser suite fails the run on any console error.
+Run all three before pushing. The browser suite fails the run on any console
+error.
+
+`tests/site.test.mjs` is the guard on everything the markup and the design
+system promise: WCAG AA contrast for all 12 token pairings in both themes,
+balanced CSS with no undefined `var()`, exactly one title/description/canonical
+per page, `theme-color` tracking `--brand`, and — read straight out of
+`PROTECTED_PAGES` in `app.js` — every session-guarded page `noindex`,
+disallowed in `robots.txt`, and absent from `sitemap.xml`. Add a page and it
+fails until `sitemap.xml` and `robots.txt` agree with it.
+
+`.github/workflows/ci.yml` runs all three suites on every pull request and on
+every push to `main`. It pins Playwright to the version the browser job
+installs globally, so bump that pin and the local install together.
 
 ## Things that will bite you
 
@@ -85,8 +99,15 @@ Nothing is live until a PR merges. Hard-refresh after a CSS change.
 
 The `CNAME` file at the repository root is what binds the hostname to Pages.
 **Never delete or rename it** — doing so drops the site back to
-`tovi91-hub.github.io/VitalConnect/` and breaks every canonical URL. DNS for
-`myvitalharmony.com` is managed in Vercel, under the `sedjro-s-projects` team.
+`tovi91-hub.github.io/VitalConnect/` and breaks every canonical URL.
+
+`myvitalharmony.com` is registered under the **`Sedjro Digital`** Vercel team,
+but its **DNS zone is on Cloudflare** (`karsyn.ns.cloudflare.com` /
+`jacob.ns.cloudflare.com`). Vercel holds no records for it, so subdomain
+records are added in Cloudflare, not Vercel — the Vercel DNS API will accept a
+record and it will never be served. The apex serves the MyVital Harmony app
+from Vercel; `vitalconnect` is a separate `CNAME` to `tovi91-hub.github.io`,
+set to **DNS only** (grey cloud) so GitHub can issue the TLS certificate.
 
 `sitemap.xml` lists only the six public pages. The eight session-guarded pages
 and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a
