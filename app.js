@@ -403,7 +403,7 @@ const VitalConnect = (() => {
     document.documentElement.dataset.theme = theme;
     writeRaw(STORE.theme, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1220' : '#0f4c81');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1220' : '#00715a');
     document.querySelectorAll('[data-theme-toggle]').forEach(button => {
       button.setAttribute('aria-pressed', String(theme === 'dark'));
       button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
@@ -582,7 +582,7 @@ const VitalConnect = (() => {
           <div class="container footer-grid">
             <div>
               <div class="footer-brand">${logoSvg()}</div>
-              <p class="mini">A community wellness platform built as an IT499 capstone: mood tracking, prayer support, shared resources, and practical help, running entirely in the browser.</p>
+              <p class="mini">A member-facing community space: mood check-ins, peer support, shared resources, and practical help. A module preview from <a href="https://myvitalharmony.com">MyVital Harmony</a>, running entirely in the browser.</p>
             </div>
             <div>
               <h3>Explore</h3>
@@ -599,11 +599,12 @@ const VitalConnect = (() => {
                 <li><a href="about.html">About</a></li>
                 <li><a href="contact.html">Contact</a></li>
                 <li><a href="policies.html">Policies</a></li>
+                <li><a href="https://myvitalharmony.com">MyVital Harmony</a></li>
               </ul>
             </div>
           </div>
           <div class="container footer-bottom">
-            <p class="mini">&copy; ${new Date().getFullYear()} VitalConnect. Academic project — not a medical or emergency service.</p>
+            <p class="mini">&copy; ${new Date().getFullYear()} MyVital Harmony LLC. VitalConnect is a preview — not a medical, counselling, or emergency service.</p>
             <p class="mini">In a crisis in the US, call or text <strong>988</strong> for the Suicide &amp; Crisis Lifeline.</p>
           </div>
         </footer>`;

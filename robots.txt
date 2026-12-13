@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+# Member pages redirect to the sign-in screen, so they carry no content for a crawler.
+Disallow: /blessing-marketplace.html
+Disallow: /dashboard.html
+Disallow: /help-board.html
+Disallow: /mood-check.html
+Disallow: /mood-history.html
+Disallow: /my-posts.html
+Disallow: /prayer-wall.html
+Disallow: /profile.html
+
+Sitemap: https://vitalconnect.myvitalharmony.com/sitemap.xml

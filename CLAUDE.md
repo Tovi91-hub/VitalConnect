@@ -8,8 +8,15 @@ This holds until the owner says otherwise; edit this line to change it.
 
 ## What this is
 
-A Purdue Global IT499 capstone: a community wellness site with mood tracking,
-a prayer wall, a marketplace for shared resources, and a help board.
+A member-facing community wellness space — mood check-ins, a peer support wall,
+a marketplace for shared resources, and a help board. It originated as a Purdue
+Global IT499 capstone and is now published as a module preview from MyVital
+Harmony at https://vitalconnect.myvitalharmony.com.
+
+**Brand.** The palette follows MyVital Harmony: brand teal `#00715a` (their own
+`theme-color`), gold `#c9a227` as the accent. Keep `theme-color` on every page in
+step with `--brand`, and re-check contrast after any palette change — the whole
+light/dark token set is verified to WCAG AA.
 
 **The architecture is a constraint, not an accident.** Plain HTML, CSS, and
 JavaScript — no build step, no dependencies, no server, no framework. It has
@@ -40,6 +47,7 @@ Anything a feature file calls has to be re-exported on `VitalConnect` in
 
 ```bash
 node tests/core.test.mjs        # 45 unit tests, no dependencies
+node tests/site.test.mjs        # 142 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
 node tests/e2e.mjs              # 100 browser checks (Playwright)
@@ -48,7 +56,20 @@ node tests/e2e.mjs              # 100 browser checks (Playwright)
 Playwright is installed globally, not in the project. Resolve it through
 `npm root -g` — a bare `import 'playwright'` fails under ESM.
 
-Run both before pushing. The browser suite fails the run on any console error.
+Run all three before pushing. The browser suite fails the run on any console
+error.
+
+`tests/site.test.mjs` is the guard on everything the markup and the design
+system promise: WCAG AA contrast for all 12 token pairings in both themes,
+balanced CSS with no undefined `var()`, exactly one title/description/canonical
+per page, `theme-color` tracking `--brand`, and — read straight out of
+`PROTECTED_PAGES` in `app.js` — every session-guarded page `noindex`,
+disallowed in `robots.txt`, and absent from `sitemap.xml`. Add a page and it
+fails until `sitemap.xml` and `robots.txt` agree with it.
+
+`.github/workflows/ci.yml` runs all three suites on every pull request and on
+every push to `main`. It pins Playwright to the version the browser job
+installs globally, so bump that pin and the local install together.
 
 ## Things that will bite you
 
@@ -73,11 +94,43 @@ Run both before pushing. The browser suite fails the run on any console error.
 
 ## Deploying
 
-GitHub Pages builds from `main` — https://tovi91-hub.github.io/VitalConnect/.
+GitHub Pages builds from `main` and serves https://vitalconnect.myvitalharmony.com.
 Nothing is live until a PR merges. Hard-refresh after a CSS change.
 
-## Not a real service
+The `CNAME` file at the repository root is what binds the hostname to Pages.
+**Never delete or rename it** — doing so drops the site back to
+`tovi91-hub.github.io/VitalConnect/` and breaks every canonical URL.
 
-Academic project, browser-only, no server and no secret. Anyone with the
-device can read or edit LocalStorage. It is not a medical, counselling, or
-emergency service, and the crisis line in the footer stays.
+`myvitalharmony.com` is registered under the **`Sedjro Digital`** Vercel team,
+but its **DNS zone is on Cloudflare** (`karsyn.ns.cloudflare.com` /
+`jacob.ns.cloudflare.com`). Vercel holds no records for it, so subdomain
+records are added in Cloudflare, not Vercel — the Vercel DNS API will accept a
+record and it will never be served. The apex serves the MyVital Harmony app
+from Vercel; `vitalconnect` is a separate `CNAME` to `tovi91-hub.github.io`,
+set to **DNS only** (grey cloud) so GitHub can issue the TLS certificate.
+
+`sitemap.xml` lists only the six public pages. The eight session-guarded pages
+and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a
+crawler only ever sees their redirect to the sign-in screen. If you add a page,
+update both files.
+
+## Marketing copy: what must stay true
+
+The site is now customer-facing under a real healthcare brand, so the honesty
+bar is higher than for coursework, not lower.
+
+- **Never fabricate** testimonials, customer logos, case studies, user counts,
+  uptime figures, or certifications (HIPAA, SOC 2, ISO). If a claim needs a real
+  number, ask for it rather than inventing a plausible one.
+- **Never imply it is a live multi-user service.** It is not: posts are not
+  shared between members or devices. The preview notice on the homepage, and the
+  `Preview scope` section in `policies.html`, say so and must not be softened.
+- **Never suggest it is fit for real client or patient data.** It has no server,
+  no secret, and no access control beyond a LocalStorage session.
+- Claims that *are* true and worth making: no data transmitted, no third-party
+  scripts, no external dependencies, salted and stretched passwords, account
+  deletion that scrubs other members' records, WCAG AA contrast in both themes.
+
+Browser-only, no server and no secret. Anyone with the device can read or edit
+LocalStorage. It is not a medical, counselling, or emergency service, and the
+crisis line in the footer stays.
