@@ -63,7 +63,19 @@ page.on('pageerror', error => consoleErrors.push(`${page.url().split('/').pop()}
 /* ---------------------------------------------------------------- public */
 
 await page.goto(`${BASE}/index.html`);
-check('home renders header nav', await page.locator('.site-header .nav-links a').count() >= 5);
+check('home renders header nav', await page.locator('.site-header .nav-links a').count() >= 4);
+
+// A signed-out visitor must never be linked to a page whose guard bounces them
+// to the sign-in screen: every such click is a lost visitor.
+const publicNavHrefs = await page.locator('.site-header .nav-links a').evaluateAll(
+  nodes => nodes.map(node => node.getAttribute('href'))
+);
+const guarded = [
+  'dashboard.html', 'mood-check.html', 'mood-history.html', 'prayer-wall.html',
+  'blessing-marketplace.html', 'help-board.html', 'my-posts.html', 'profile.html'
+];
+check('signed-out nav links nowhere guarded',
+  publicNavHrefs.every(href => !guarded.includes(href)));
 check('home renders footer', await page.locator('.site-footer').isVisible());
 check('logo is inline SVG', await page.locator('.brand svg.logo').count() === 1);
 

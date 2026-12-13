@@ -96,7 +96,9 @@ function bindFilters(state, render, selects) {
 }
 
 const authorLine = item =>
-  `${VitalConnect.esc(item.authorName)} · <time datetime="${VitalConnect.escAttr(item.createdAt)}">${VitalConnect.esc(VitalConnect.relativeTime(item.createdAt))}</time>${item.updatedAt ? ' · <span class="muted">edited</span>' : ''}`;
+  `${VitalConnect.esc(item.authorName)}${VitalConnect.isSampleAuthor(item.authorEmail)
+    ? ' <span class="tag-sample" title="Example content, not a post from a real member">Sample</span>'
+    : ''} · <time datetime="${VitalConnect.escAttr(item.createdAt)}">${VitalConnect.esc(VitalConnect.relativeTime(item.createdAt))}</time>${item.updatedAt ? ' · <span class="muted">edited</span>' : ''}`;
 
 const SORT_OPTIONS = [['newest', 'Newest first'], ['oldest', 'Oldest first']];
 const applySort = (items, sort) => items.sort(sort === 'oldest' ? VitalConnect.byOldest : VitalConnect.byNewest);

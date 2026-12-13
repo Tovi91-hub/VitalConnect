@@ -168,7 +168,7 @@
     typeof value === 'string' && /^sha256\$\d+\$[^$]+\$[0-9a-f]{64}$/.test(value);
 
   // Comparing digests with === leaks timing information. The amount leaked
-  // here is academic, but the habit is the point.
+  // here is negligible, but the habit is the point.
   function constantTimeEqual(a = '', b = '') {
     if (a.length !== b.length) return false;
     let diff = 0;

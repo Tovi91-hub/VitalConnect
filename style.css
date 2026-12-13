@@ -1079,3 +1079,114 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
   .card, .item-card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
   .dashboard-shell { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------------------------ *
+ * Homepage check-in
+ * The hero card is the product, not a screenshot of it: a visitor can
+ * record a mood here with no account. Reuses .mood-option tones.
+ * ------------------------------------------------------------------ */
+.checkin-card { min-width: 0; }
+
+.checkin-title { margin: 0 0 4px; font-size: 1.35rem; line-height: 1.25; }
+
+.checkin-grid { margin-top: 16px; }
+
+/* The homepage chips are buttons, not radio labels, so they need the
+   reset the .mood-option label never required. */
+.checkin-chip {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+}
+.checkin-chip:focus-visible { outline: none; }
+.checkin-chip:focus-visible .mood-name { box-shadow: var(--focus-ring); }
+.checkin-chip:active .mood-name { transform: translateY(1px); }
+
+.checkin-foot { margin-top: 14px; }
+
+.checkin-strip {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 4px;
+  flex-wrap: wrap;
+}
+.checkin-mark {
+  width: 100%;
+  max-width: 30px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  flex: 1 1 18px;
+}
+.checkin-mark.tone-positive { background: var(--tone-positive); }
+.checkin-mark.tone-neutral  { background: var(--line-strong); }
+.checkin-mark.tone-caution  { background: var(--tone-caution); }
+.checkin-mark.tone-alert    { background: var(--tone-alert); }
+
+.checkin-note { margin-top: 18px; }
+.checkin-note textarea { width: 100%; }
+.checkin-note .btn-ghost { margin-top: 8px; }
+
+.checkin-next { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.checkin-next .badge-row { margin: 12px 0 10px; }
+
+.hero-points { margin-top: 20px; }
+
+@media (max-width: 620px) {
+  .checkin-title { font-size: 1.2rem; }
+}
+
+/* A tone edge makes the homepage grid scannable at a glance. Border only —
+   tinting the fill would put a text/background pairing outside the set that
+   is verified for contrast. */
+.checkin-chip .mood-name { position: relative; overflow: hidden; }
+.checkin-chip .mood-name::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--line-strong);
+}
+.checkin-chip.tone-positive .mood-name::before { background: var(--tone-positive); }
+.checkin-chip.tone-caution  .mood-name::before { background: var(--tone-caution); }
+.checkin-chip.tone-alert    .mood-name::before { background: var(--tone-alert); }
+
+/* Seeded example content is labelled where it appears, so illustrative posts
+   are never mistaken for messages from real members. */
+.tag-sample {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface-soft);
+  vertical-align: baseline;
+}
+
+/* ------------------------------------------------------------------ *
+ * Hero placement
+ * The check-in card IS the call to action, so it must not sit below a
+ * screenful of supporting copy on a phone. Desktop keeps copy and points
+ * stacked on the left with the card alongside; narrow screens put the
+ * card directly under the headline, before the supporting points.
+ * ------------------------------------------------------------------ */
+.hero-copy   { grid-column: 1; grid-row: 1; min-width: 0; }
+.hero-points { grid-column: 1; grid-row: 2; min-width: 0; margin-top: 0; }
+.hero-card   { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-width: 0; }
+
+@media (max-width: 940px) {
+  .hero-copy   { grid-column: 1; grid-row: 1; }
+  .hero-card   { grid-column: 1; grid-row: 2; }
+  .hero-points { grid-column: 1; grid-row: 3; margin-top: var(--space-4); }
+}

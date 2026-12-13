@@ -14,9 +14,9 @@ const LOCKOUT_MINUTES = 15;
 
 /**
  * Throttles repeated failures against one address. Client-side throttling is
- * trivially bypassed by clearing storage — it is here because the capstone
- * brief asks for account protection, and it does stop the casual case of
- * someone guessing at a shared demo machine.
+ * trivially bypassed by clearing storage, so it is not a security boundary.
+ * It is here because it does stop the casual case: someone guessing at a
+ * shared or borrowed machine.
  */
 function lockoutState(email) {
   const all = VitalConnect.getItem(VitalConnect.STORE.lockouts) || {};
@@ -269,7 +269,10 @@ function initRegister() {
       }
 
       VitalConnect.setSession(account);
-      VitalConnect.setFlash(`Welcome to VitalConnect, ${account.name.split(' ')[0]}.`, 'success');
+      const carried = VitalConnect.claimGuestMoods(account.email);
+      VitalConnect.setFlash(carried
+        ? `Welcome to VitalConnect, ${account.name.split(' ')[0]}. ${carried} check-in${carried === 1 ? '' : 's'} carried over.`
+        : `Welcome to VitalConnect, ${account.name.split(' ')[0]}.`, 'success');
       window.location.href = 'dashboard.html';
     }, 0);
   });
@@ -575,7 +578,7 @@ function initDashboard() {
           <h1>${VitalConnect.esc(greeting())}, ${VitalConnect.esc(session.name.split(' ')[0])}</h1>
           <p>${loggedToday
             ? 'You have already checked in today. Nicely done.'
-            : 'You have not logged a mood today — it takes about fifteen seconds.'}</p>
+            : 'You have not logged a mood today — it takes a tap.'}</p>
         </div>
         <a class="btn-secondary" href="mood-check.html">${loggedToday ? 'Log another entry' : 'Log today’s mood'}</a>
       </section>
