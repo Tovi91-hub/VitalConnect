@@ -53,6 +53,7 @@ const VitalConnect = (() => {
     blessings: 'vc_blessings',
     helpRequests: 'vc_help_requests',
     moods: 'vc_moods',
+    guest: 'vc_guest',
     theme: 'vc_theme',
     schema: 'vc_schema',
     flash: 'vc_flash',
@@ -60,6 +61,12 @@ const VitalConnect = (() => {
   };
 
   const SCHEMA_VERSION = 2;
+
+  // The accounts ensureSeeds() creates so the boards are not empty on a first
+  // visit. Content authored by them is labelled in the UI, so nobody mistakes
+  // illustrative posts for messages from real people.
+  const SAMPLE_EMAILS = ['demo@vitalconnect.com', 'maria@vitalconnect.com', 'james@vitalconnect.com'];
+  const isSampleAuthor = email => SAMPLE_EMAILS.includes(String(email || '').toLowerCase());
 
   // localStorage throws outright in Safari private browsing and when a site is
   // opened from file:// with storage disabled. Falling back to an in-memory
@@ -508,7 +515,17 @@ const VitalConnect = (() => {
    * Chrome
    * ================================================================== */
 
-  const NAV_LINKS = [
+  // A signed-out visitor is shown only pages they can actually open. Linking
+  // them to the member boards sent every click to the sign-in wall, which is
+  // the fastest way to lose someone who has not decided to join yet.
+  const PUBLIC_NAV = [
+    ['index.html', 'Home'],
+    ['about.html', 'How it works'],
+    ['policies.html', 'Privacy'],
+    ['contact.html', 'Contact']
+  ];
+
+  const MEMBER_NAV = [
     ['index.html', 'Home'],
     ['about.html', 'About'],
     ['dashboard.html', 'Dashboard'],
@@ -545,7 +562,7 @@ const VitalConnect = (() => {
            <button class="btn-ghost" type="button" data-logout>Sign out</button>`
         : `<a class="btn-ghost" href="login.html">Login</a><a class="btn" href="register.html">Get Started</a>`;
 
-      const links = NAV_LINKS.map(([href, label]) => {
+      const links = (session ? MEMBER_NAV : PUBLIC_NAV).map(([href, label]) => {
         const active = current === href;
         return `<a href="${href}" class="${active ? 'active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
       }).join('');
@@ -582,7 +599,7 @@ const VitalConnect = (() => {
           <div class="container footer-grid">
             <div>
               <div class="footer-brand">${logoSvg()}</div>
-              <p class="mini">A member-facing community space: mood check-ins, peer support, shared resources, and practical help. A module preview from <a href="https://myvitalharmony.com">MyVital Harmony</a>, running entirely in the browser.</p>
+              <p class="mini">Check in with yourself in a single tap and watch the pattern appear. Private by construction: everything you write stays in your own browser. Made by <a href="https://myvitalharmony.com">MyVital Harmony</a>.</p>
             </div>
             <div>
               <h3>Explore</h3>
@@ -604,7 +621,7 @@ const VitalConnect = (() => {
             </div>
           </div>
           <div class="container footer-bottom">
-            <p class="mini">&copy; ${new Date().getFullYear()} MyVital Harmony LLC. VitalConnect is a preview — not a medical, counselling, or emergency service.</p>
+            <p class="mini">&copy; ${new Date().getFullYear()} MyVital Harmony LLC. VitalConnect is not a medical, counselling, or emergency service.</p>
             <p class="mini">In a crisis in the US, call or text <strong>988</strong> for the Suicide &amp; Crisis Lifeline.</p>
           </div>
         </footer>`;
@@ -851,11 +868,38 @@ const VitalConnect = (() => {
   const clearFieldErrors = form =>
     form?.querySelectorAll('[aria-invalid]').forEach(input => setFieldError(input, ''));
 
+  /**
+   * Moves any homepage (guest) check-ins into a newly created account, so a
+   * visitor who tried the check-in before registering does not lose it.
+   *
+   * Best-effort by design: if the mood write fails the guest entries are left
+   * exactly where they are, so nothing is lost on a failed migration.
+   */
+  function claimGuestMoods(email) {
+    const guest = getItem(STORE.guest);
+    if (!Array.isArray(guest) || guest.length === 0) return 0;
+
+    const moods = getCollection(STORE.moods);
+    const claimed = guest.map(entry => ({
+      id: Core.uid(),
+      mood: entry.mood,
+      energy: 3,
+      notes: typeof entry.note === 'string' ? entry.note : '',
+      createdAt: entry.createdAt,
+      authorEmail: email
+    }));
+
+    if (!setCollection(STORE.moods, moods.concat(claimed))) return 0;
+    removeItem(STORE.guest);
+    return claimed.length;
+  }
+
   /* ================================================================== *
    * Router
    * ================================================================== */
 
   const ROUTES = {
+    'index.html': 'initHome',
     'login.html': 'initLogin',
     'register.html': 'initRegister',
     'profile.html': 'initProfile',
@@ -911,7 +955,7 @@ const VitalConnect = (() => {
     STORE, getCollection, setCollection, getItem, setItem, removeItem, storageAvailable,
     // session
     getSession, setSession, logout, findUser, requireAuth, safeNext, randomSalt,
-    setFlash, SESSION_HOURS,
+    setFlash, SESSION_HOURS, claimGuestMoods, isSampleAuthor,
     // chrome
     renderShell, dashboardSidebar, initials, applyTheme, toggleTheme, currentTheme,
     // feedback

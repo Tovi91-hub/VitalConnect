@@ -2,7 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Working branches are covered too, not just main: a push with no pull
+    # request open would otherwise report no checks at all, which is exactly
+    # the blind spot this workflow exists to close.
+    branches:
+      - main
+      - 'claude/**'
   pull_request:
   workflow_dispatch:
 

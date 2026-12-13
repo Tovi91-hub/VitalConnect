@@ -88,9 +88,20 @@ check('stylesheet braces balance',
 
 check('stylesheet has no stray "};"', !/\};/.test(css));
 
-const badHex = (css.match(/#[0-9a-zA-Z]+/g) || [])
+// url(#id) points at an SVG fragment (a gradient, a filter), not a colour, so
+// those references are stripped before the hex values are validated.
+const cssColours = css.replace(/url\(\s*#[^)]*\)/g, '');
+const badHex = (cssColours.match(/#[0-9a-zA-Z]+/g) || [])
   .filter(h => !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(h));
 check('stylesheet hex values are well formed', badHex.length === 0, badHex.join(', '));
+
+// The gradient the trend chart fills with must actually exist in the markup,
+// or the area silently renders as nothing.
+const gradientRefs = [...css.matchAll(/url\(\s*#([A-Za-z][\w-]*)\s*\)/g)].map(m => m[1]);
+for (const id of new Set(gradientRefs)) {
+  check(`svg gradient #${id} is defined in a page`,
+    pages.some(name => read(name).includes(`id="${id}"`)));
+}
 
 const defined = new Set([...css.matchAll(/^\s*(--[\w-]+):/gm)].map(m => m[1]));
 const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]));

@@ -8,10 +8,15 @@ This holds until the owner says otherwise; edit this line to change it.
 
 ## What this is
 
-A member-facing community wellness space — mood check-ins, a peer support wall,
-a marketplace for shared resources, and a help board. It originated as a Purdue
-Global IT499 capstone and is now published as a module preview from MyVital
-Harmony at https://vitalconnect.myvitalharmony.com.
+A personal wellbeing check-in, plus community tools for groups that run it as
+their own space: a peer support wall, a marketplace for shared resources, and a
+help board. Published by MyVital Harmony at
+https://vitalconnect.myvitalharmony.com.
+
+The public pitch leads with the personal check-in, because that is the part
+that works for one person on one device. It originated as a Purdue Global IT499
+capstone; that history is accurate but is not the product, and it does not
+belong in user-facing copy.
 
 **Brand.** The palette follows MyVital Harmony: brand teal `#00715a` (their own
 `theme-color`), gold `#c9a227` as the accent. Keep `theme-color` on every page in
@@ -29,6 +34,8 @@ a bundler, or a backend without being asked; suggest them instead.
 core.js          Pure logic: hashing, validation, formatting, statistics.
                  No browser APIs, so it unit tests directly under Node.
 app.js           Storage, sessions, page chrome, theming, router, charts.
+home.js          The homepage check-in: works with no account, writes to
+                 STORE.guest, and is claimed into a real account on register.
 auth.js          Login, registration, profile, dashboard.
 mood.js          Mood check-in and mood history.
 community.js     Prayer wall, marketplace, help board, my posts.
@@ -50,7 +57,7 @@ node tests/core.test.mjs        # 45 unit tests, no dependencies
 node tests/site.test.mjs        # 142 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
-node tests/e2e.mjs              # 100 browser checks (Playwright)
+node tests/e2e.mjs              # 101 browser checks (Playwright)
 ```
 
 Playwright is installed globally, not in the project. Resolve it through
@@ -67,9 +74,11 @@ per page, `theme-color` tracking `--brand`, and — read straight out of
 disallowed in `robots.txt`, and absent from `sitemap.xml`. Add a page and it
 fails until `sitemap.xml` and `robots.txt` agree with it.
 
-`.github/workflows/ci.yml` runs all three suites on every pull request and on
-every push to `main`. It pins Playwright to the version the browser job
-installs globally, so bump that pin and the local install together.
+`.github/workflows/ci.yml` runs all three suites on every pull request, on
+every push to `main`, and on every push to a `claude/**` branch — a working
+branch with no pull request open would otherwise report no checks at all. It
+pins Playwright to the version the browser job installs globally, so bump that
+pin and the local install together.
 
 ## Things that will bite you
 
@@ -121,25 +130,45 @@ and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a
 crawler only ever sees their redirect to the sign-in screen. If you add a page,
 update both files.
 
-## Marketing copy: what must stay true
+## Positioning and marketing copy
 
-The site is now customer-facing under a real healthcare brand, so the honesty
-bar is higher than for coursework, not lower.
+The site speaks to **the person using it**, not to a clinic buying it. The hook
+is a problem anyone recognises: you do not notice a bad stretch until you are
+already in it. The homepage hero *is* the product — a working check-in that
+needs no account — not a button to a signup wall.
+
+**Confidence, not apology.** Earlier copy led with what the app is not, which
+read as a student project. Do not reintroduce that register. The on-device
+architecture is the strongest claim available in this category: *nothing you
+write ever leaves your device.* Frame it as a promise, never as a confession.
+Words like "preview", "demo", "capstone" and "academic" have been removed from
+user-facing copy on purpose.
+
+Honesty is kept, but moved to where it is relevant rather than deleted:
 
 - **Never fabricate** testimonials, customer logos, case studies, user counts,
   uptime figures, or certifications (HIPAA, SOC 2, ISO). If a claim needs a real
   number, ask for it rather than inventing a plausible one.
-- **Never imply it is a live multi-user service.** It is not: posts are not
-  shared between members or devices. The preview notice on the homepage, and the
-  `Preview scope` section in `policies.html`, say so and must not be softened.
+- **Never imply posts reach strangers.** Nothing is shared between members or
+  devices. The seeded accounts in `SAMPLE_EMAILS` (app.js) are labelled with a
+  `Sample` tag wherever their content appears, via `isSampleAuthor()`. Keep that
+  tag: it is what lets the boards look populated without deceiving anyone. If
+  you add seeded content, add its author to `SAMPLE_EMAILS`.
 - **Never invent metrics** (time-to-check-in, engagement) or features it lacks
-  (white-label branding, practice-side deployment). The password handling is
-  deliberately *not* described as server-grade: `policies.html` says it isn't.
+  (white-label branding, practice-side deployment). There is no measured
+  time-to-check-in, so copy says "one tap", which is literally what the
+  homepage widget takes. The password handling is deliberately *not* described
+  as server-grade: `policies.html` says it isn't.
 - **Never suggest it is fit for real client or patient data.** It has no server,
-  no secret, and no access control beyond a LocalStorage session.
+  no secret, and no access control beyond a LocalStorage session. `policies.html`
+  states this under `Account security, honestly`.
 - Claims that *are* true and worth making: no data transmitted, no third-party
   scripts, no external dependencies, salted and stretched passwords, account
   deletion that scrubs other members' records, WCAG AA contrast in both themes.
+
+**Signed-out visitors get `PUBLIC_NAV`, members get `MEMBER_NAV`** (app.js).
+Never link a signed-out visitor to a guarded page: the guard bounces them to
+sign-in, and `tests/e2e.mjs` fails the run if the public nav contains one.
 
 Browser-only, no server and no secret. Anyone with the device can read or edit
 LocalStorage. It is not a medical, counselling, or emergency service, and the
