@@ -57,7 +57,7 @@ node tests/core.test.mjs        # 45 unit tests, no dependencies
 node tests/site.test.mjs        # 142 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
-node tests/e2e.mjs              # 100 browser checks (Playwright)
+node tests/e2e.mjs              # 101 browser checks (Playwright)
 ```
 
 Playwright is installed globally, not in the project. Resolve it through
@@ -74,9 +74,11 @@ per page, `theme-color` tracking `--brand`, and — read straight out of
 disallowed in `robots.txt`, and absent from `sitemap.xml`. Add a page and it
 fails until `sitemap.xml` and `robots.txt` agree with it.
 
-`.github/workflows/ci.yml` runs all three suites on every pull request and on
-every push to `main`. It pins Playwright to the version the browser job
-installs globally, so bump that pin and the local install together.
+`.github/workflows/ci.yml` runs all three suites on every pull request, on
+every push to `main`, and on every push to a `claude/**` branch — a working
+branch with no pull request open would otherwise report no checks at all. It
+pins Playwright to the version the browser job installs globally, so bump that
+pin and the local install together.
 
 ## Things that will bite you
 
