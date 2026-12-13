@@ -57,7 +57,8 @@ const VitalConnect = (() => {
     theme: 'vc_theme',
     schema: 'vc_schema',
     flash: 'vc_flash',
-    lockouts: 'vc_lockouts'
+    lockouts: 'vc_lockouts',
+    installDismissed: 'vc_install_dismissed'
   };
 
   const SCHEMA_VERSION = 2;
@@ -920,6 +921,8 @@ const VitalConnect = (() => {
     if (!requireAuth()) return;
 
     renderShell();
+    registerServiceWorker();
+    initInstallPrompt();
 
     if (!storageAvailable) {
       toast('This browser is blocking site storage, so nothing you enter will be saved.', 'warning', 9000);
@@ -937,6 +940,86 @@ const VitalConnect = (() => {
         toast('Something went wrong loading this page.', 'error');
       }
     }
+  }
+
+  /* ----------------------------------------------------------------------
+   * Installing the app
+   * ------------------------------------------------------------------- */
+
+  /**
+   * Registers the service worker, which is what lets the app open with no
+   * connection. Deliberately conditional: a service worker needs a secure
+   * context, and this project is also meant to run straight off the file
+   * system, where registration would throw. Any failure is swallowed —
+   * offline support is a bonus, never a prerequisite for the page working.
+   */
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    const secure = location.protocol === 'https:' ||
+      ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    if (!secure) return;
+    // Registration is deferred to load so it never competes with the first
+    // paint for bandwidth on a slow connection.
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }, { once: true });
+  }
+
+  /** True when the app is already running from the home screen. */
+  function isInstalled() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      navigator.standalone === true;
+  }
+
+  /**
+   * Offers "add to home screen", but only when the browser has told us the app
+   * actually qualifies. Nothing is rendered speculatively: a prompt that leads
+   * nowhere on iOS or in an unsupported browser is worse than no prompt, and a
+   * visitor who says no is not asked again.
+   */
+  function initInstallPrompt() {
+    let deferred = null;
+
+    const dismiss = remember => {
+      const bar = document.getElementById('installBar');
+      if (bar) bar.remove();
+      if (remember) setItem(STORE.installDismissed, true);
+    };
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferred = event;
+      if (isInstalled() || getItem(STORE.installDismissed) === true) return;
+
+      const bar = document.createElement('div');
+      bar.className = 'install-bar';
+      bar.id = 'installBar';
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', 'Install VitalConnect');
+      bar.innerHTML = `
+        <p class="install-text">
+          <strong>Keep it one tap away.</strong>
+          Add VitalConnect to your home screen — it opens offline and still sends nothing anywhere.
+        </p>
+        <div class="install-actions">
+          <button type="button" class="btn" id="installGo">Add to home screen</button>
+          <button type="button" class="btn-ghost" id="installNo">Not now</button>
+        </div>`;
+      document.body.appendChild(bar);
+
+      bar.querySelector('#installNo').addEventListener('click', () => dismiss(true));
+      bar.querySelector('#installGo').addEventListener('click', async () => {
+        dismiss(false);
+        if (!deferred) return;
+        deferred.prompt();
+        const choice = await deferred.userChoice.catch(() => null);
+        // A refusal is remembered, so the bar does not reappear on every page.
+        if (!choice || choice.outcome !== 'accepted') setItem(STORE.installDismissed, true);
+        deferred = null;
+      });
+    });
+
+    window.addEventListener('appinstalled', () => dismiss(true));
   }
 
   // Boot on DOMContentLoaded, which fires only after every deferred script has

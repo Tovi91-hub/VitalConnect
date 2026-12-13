@@ -1314,3 +1314,73 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
 :root[data-theme="dark"] .aurora-grain { mix-blend-mode: screen; opacity: .05; }
 
 @media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
+
+/* ---------------------------------------------------------------------------
+   Install bar
+   Only ever in the DOM when the browser has confirmed the app is installable,
+   so this styles something most visits never see. It sits opposite the toast
+   region rather than on top of it, and below it in the stack, so a message
+   about a failed save is never hidden by an invitation to install.
+   --------------------------------------------------------------------------- */
+.install-bar {
+  position: fixed;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 110;
+  width: min(420px, calc(100vw - var(--space-6)));
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand);
+  box-shadow: var(--shadow-md);
+}
+.install-text {
+  margin: 0;
+  font-size: .92rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  min-width: 0;
+}
+.install-text strong { color: var(--ink); }
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.install-actions .btn,
+.install-actions .btn-ghost { padding: 8px 16px; font-size: .9rem; }
+
+@media (max-width: 620px) {
+  /* Full width on a phone, where a floating card would crowd the thumb zone
+     the check-in buttons occupy. */
+  .install-bar {
+    left: var(--space-3);
+    right: var(--space-3);
+    width: auto;
+  }
+}
+
+/* A button that has to read as part of a sentence — "Tapped the wrong one?"
+   belongs inline in the small print, not as a third competing CTA, but it
+   performs an action so it must stay a <button> for assistive tech. */
+.link-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.link-button:hover { color: var(--brand-strong); }
+.link-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

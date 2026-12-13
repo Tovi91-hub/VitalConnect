@@ -40,6 +40,10 @@ auth.js          Login, registration, profile, dashboard.
 mood.js          Mood check-in and mood history.
 community.js     Prayer wall, marketplace, help board, my posts.
 style.css        The whole design system.
+sw.js            Service worker: precaches the shell so the app opens offline.
+                 Network-first, so an online visitor never gets a stale deploy.
+manifest.webmanifest
+                 Makes the app installable to a phone home screen.
 tests/           Unit tests (Node) and end-to-end tests (Playwright).
 ```
 
@@ -54,10 +58,10 @@ Anything a feature file calls has to be re-exported on `VitalConnect` in
 
 ```bash
 node tests/core.test.mjs        # 45 unit tests, no dependencies
-node tests/site.test.mjs        # 142 static checks, no dependencies
+node tests/site.test.mjs        # 207 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
-node tests/e2e.mjs              # 101 browser checks (Playwright)
+node tests/e2e.mjs              # 109 browser checks (Playwright)
 ```
 
 Playwright is installed globally, not in the project. Resolve it through
@@ -65,6 +69,11 @@ Playwright is installed globally, not in the project. Resolve it through
 
 Run all three before pushing. The browser suite fails the run on any console
 error.
+
+It also guards installability: the manifest's `theme_color` tracks `--brand`,
+every declared icon really is the size it claims (read out of the PNG header),
+and **`sw.js` must precache every HTML page and every feature script**. Add a
+page and that fails until `sw.js`, `sitemap.xml` and `robots.txt` all agree.
 
 `tests/site.test.mjs` is the guard on everything the markup and the design
 system promise: WCAG AA contrast for all 12 token pairings in both themes,
@@ -93,6 +102,15 @@ pin and the local install together.
 - **Schema changes** need a bump to `SCHEMA_VERSION` and a forward migration
   in `migrate()`. Migrations are all-or-nothing: leave the version alone if
   any write fails.
+- **The service worker is network-first on purpose.** Cache-first would be
+  faster, but this ships by pushing static files to Pages with no version
+  negotiation, and a visitor stuck on a stale cache is a support problem with
+  no remedy. Online always hits the network; the cache is only consulted when
+  there is none. Bump `CACHE` in `sw.js` when the shell changes shape —
+  routine edits self-heal, because every successful fetch rewrites its entry.
+- **The service worker is only registered over https or on localhost.** It
+  needs a secure context, and this app must still run from `file://`, where
+  registration would throw. Never make it unconditional.
 - **CSS avoids `color-mix()` and `:has()`** on purpose, for older browsers.
   Use the explicit tint tokens and sibling selectors already in `style.css`.
 - **Breakpoints are separate for a reason.** The nav collapses to the drawer
@@ -124,6 +142,12 @@ to the custom domain, so the site is unreachable until the DNS record exists.
 HTTPS here too: after DNS resolves, wait for GitHub's certificate, then turn on
 **Enforce HTTPS** in Settings → Pages. Order: CNAME merged → DNS record → certificate
 → Enforce HTTPS, back to back. DNS changes are an owner approval gate.
+
+Icons are generated, not hand-drawn: `icon-192.png`, `icon-512.png` and
+`apple-touch-icon.png` all come from one Pillow script (full-bleed brand teal,
+artwork inside the central 60% so Android can crop it to any shape). There is
+no SVG rasteriser in this environment, so redraw them rather than converting
+`logo.svg` — the wordmark is far too wide for a square tile anyway.
 
 `sitemap.xml` lists only the six public pages. The eight session-guarded pages
 and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a

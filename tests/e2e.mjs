@@ -647,6 +647,92 @@ check('account deletion scrubs the address from other members\' posts',
 check('other members\' posts survive the deletion', residue.othersPostsKept > 0);
 await recovered.close();
 
+/* -------------------------------------------------- offline and install */
+
+// The whole premise is one tap a day on a phone, which means the app has to
+// open on a train. This drives the real service worker in its own context,
+// then pulls the network out from under it. 127.0.0.1 counts as a secure
+// origin, so registration behaves here exactly as it does on the live site.
+const offlineCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const offline = await offlineCtx.newPage();
+
+await offline.goto(`${BASE}/index.html`);
+const registration = await offline.evaluate(async () => {
+  const reg = await navigator.serviceWorker.ready.catch(() => null);
+  return reg ? { scoped: reg.scope.endsWith('/'), active: !!reg.active } : null;
+});
+check('service worker registers and activates', !!registration && registration.active,
+  JSON.stringify(registration));
+
+const manifestOk = await offline.evaluate(async () => {
+  const href = document.querySelector('link[rel="manifest"]')?.href;
+  if (!href) return null;
+  const res = await fetch(href);
+  const json = await res.json();
+  const icons = await Promise.all(
+    json.icons.map(icon => fetch(new URL(icon.src, href)).then(r => r.status))
+  );
+  return { status: res.status, icons, name: json.short_name };
+});
+check('manifest and its icons are served',
+  !!manifestOk && manifestOk.status === 200 && manifestOk.icons.every(s => s === 200),
+  JSON.stringify(manifestOk));
+
+// An install bar that appeared without the browser offering installation
+// would be a dead end, so its default state is absent.
+check('no install bar without a browser prompt',
+  await offline.locator('#installBar').count() === 0);
+
+await offlineCtx.setOffline(true);
+await offline.reload({ waitUntil: 'load' });
+const offlineHome = await offline.evaluate(() => ({
+  heading: !!document.querySelector('h1'),
+  checkin: !!document.querySelector('#homeCheckin .checkin-title, #homeCheckin .mood-option'),
+  // A cached page without its cached stylesheet would still "load", so the
+  // computed background proves style.css came back too.
+  styled: getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)'
+}));
+check('the homepage loads with no network',
+  offlineHome.heading && offlineHome.checkin && offlineHome.styled, JSON.stringify(offlineHome));
+
+// Precaching means pages the visitor never opened while online are there too.
+await offline.goto(`${BASE}/about.html`, { waitUntil: 'load' });
+check('a page never visited online still loads offline',
+  (await offline.locator('.site-header .nav-links a').count()) >= 4 &&
+  (await offline.locator('h1').count()) === 1);
+
+await offlineCtx.setOffline(false);
+
+// The check-in has to survive a mis-tap and a returning visit, because both
+// happen far more often than a first visit does.
+await offline.goto(`${BASE}/index.html`);
+await offline.evaluate(() => localStorage.removeItem('vc_guest'));
+await offline.reload();
+await offline.locator('#homeCheckin button[data-mood="Anxious"]').click();
+check('a guest check-in is stored',
+  await offline.evaluate(() => JSON.parse(localStorage.getItem('vc_guest') || '[]').length) === 1);
+
+await offline.locator('#homeUndo').click();
+check('undo removes the entry and returns the picker',
+  await offline.evaluate(() => JSON.parse(localStorage.getItem('vc_guest') || '[]').length) === 0 &&
+  await offline.locator('#homeMoodGrid').count() === 1);
+
+await offline.locator('#homeCheckin button[data-mood="Calm"]').click();
+await offline.fill('#homeNote', 'slept badly');
+await offline.locator('#homeNoteSave').click();
+await offline.reload();
+const returning = await offline.evaluate(() => ({
+  mood: document.querySelector('#homeCheckin .checkin-title')?.textContent.trim(),
+  note: document.querySelector('#homeNote')?.value,
+  grid: document.querySelectorAll('#homeMoodGrid').length
+}));
+check('a returning visitor sees today\'s entry, not a blank grid',
+  returning.mood === 'Calm.' && returning.note === 'slept badly' && returning.grid === 0,
+  JSON.stringify(returning));
+
+await offline.close();
+await offlineCtx.close();
+
 await browser.close();
 
 /* -------------------------------------------------------------- summary */
