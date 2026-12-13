@@ -8,10 +8,15 @@ This holds until the owner says otherwise; edit this line to change it.
 
 ## What this is
 
-A member-facing community wellness space — mood check-ins, a peer support wall,
-a marketplace for shared resources, and a help board. It originated as a Purdue
-Global IT499 capstone and is now published as a module preview from MyVital
-Harmony at https://vitalconnect.myvitalharmony.com.
+A personal wellbeing check-in, plus community tools for groups that run it as
+their own space: a peer support wall, a marketplace for shared resources, and a
+help board. Published by MyVital Harmony at
+https://vitalconnect.myvitalharmony.com.
+
+The public pitch leads with the personal check-in, because that is the part
+that works for one person on one device. It originated as a Purdue Global IT499
+capstone; that history is accurate but is not the product, and it does not
+belong in user-facing copy.
 
 **Brand.** The palette follows MyVital Harmony: brand teal `#00715a` (their own
 `theme-color`), gold `#c9a227` as the accent. Keep `theme-color` on every page in
@@ -111,6 +116,13 @@ record and it will never be served. The apex serves the MyVital Harmony app
 from Vercel; `vitalconnect` is a separate `CNAME` to `tovi91-hub.github.io`,
 set to **DNS only** (grey cloud) so GitHub can issue the TLS certificate.
 
+Once the `CNAME` file is on `main`, GitHub redirects the old github.io address
+to the custom domain, so the site is unreachable until the DNS record exists.
+`myvitalharmony.com` sends HSTS with `includeSubDomains`, so browsers insist on
+HTTPS here too: after DNS resolves, wait for GitHub's certificate, then turn on
+**Enforce HTTPS** in Settings → Pages. Order: CNAME merged → DNS record → certificate
+→ Enforce HTTPS, back to back. DNS changes are an owner approval gate.
+
 `sitemap.xml` lists only the six public pages. The eight session-guarded pages
 and `404.html` carry `noindex` and are disallowed in `robots.txt`, because a
 crawler only ever sees their redirect to the sign-in screen. If you add a page,
@@ -140,6 +152,11 @@ Honesty is kept, but moved to where it is relevant rather than deleted:
   `Sample` tag wherever their content appears, via `isSampleAuthor()`. Keep that
   tag: it is what lets the boards look populated without deceiving anyone. If
   you add seeded content, add its author to `SAMPLE_EMAILS`.
+- **Never invent metrics** (time-to-check-in, engagement) or features it lacks
+  (white-label branding, practice-side deployment). There is no measured
+  time-to-check-in, so copy says "one tap", which is literally what the
+  homepage widget takes. The password handling is deliberately *not* described
+  as server-grade: `policies.html` says it isn't.
 - **Never suggest it is fit for real client or patient data.** It has no server,
   no secret, and no access control beyond a LocalStorage session. `policies.html`
   states this under `Account security, honestly`.
