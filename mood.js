@@ -275,7 +275,7 @@ function initMoodHistory() {
         <div class="metric-card"><p>Most frequent</p><strong>${VitalConnect.esc(stats.topMood || '—')}</strong><span class="metric-note">In this range</span></div>
       </div>
 
-      <div class="grid grid-2">
+      <div class="grid grid-2 grid-top">
         <section class="card">
           <h2>Trend</h2>
           <p class="mini">Average score per day, 1 (low) to 5 (high). Gaps are days with no entry.</p>

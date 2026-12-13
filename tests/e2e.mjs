@@ -127,8 +127,37 @@ check('no plaintext password in storage',
 
 check('dashboard greets the member', (await page.locator('.welcome-strip h1').innerText()).includes('Demo'));
 check('dashboard shows metric cards', await page.locator('.metric-card').count() === 4);
-check('dashboard renders the trend chart', await page.locator('.trend-chart polyline').count() > 0);
+check('dashboard renders the trend chart', await page.locator('.trend-chart .tc-line').count() > 0);
+// The chart is the product's payoff, so it has to arrive fully drawn: a
+// filled area, labelled bands and a point per logged day, not a bare line.
+check('the trend chart is drawn, not sketched',
+  await page.locator('.trend-chart .tc-area').count() > 0 &&
+  await page.locator('.trend-chart .tc-dot').count() > 0 &&
+  // innerText is a HTMLElement property, so SVG <text> has to be read
+  // through textContent.
+  (await page.locator('.trend-chart .tc-axis')
+    .evaluateAll(nodes => nodes.map(n => n.textContent))).join(' ') === 'Good Even Low');
+// Its aspect ratio has to survive the card: a chart scaled by a browser with
+// preserveAspectRatio="none" skews the stroke and turns the dots into ovals.
+check('the trend chart keeps its aspect ratio',
+  await page.locator('.trend-chart').first().getAttribute('preserveAspectRatio') === null);
 check('dashboard shows a community feed', await page.locator('.activity-feed li').count() > 0);
+
+// CLAUDE.md requires seeded content to carry a Sample tag wherever it shows.
+// The dashboard feed is a place it shows.
+const feedRows = await page.locator('.activity-feed li').count();
+check('every seeded post in the dashboard feed is tagged Sample',
+  await page.locator('.activity-feed li .tag-sample').count() === feedRows,
+  `${await page.locator('.activity-feed li .tag-sample').count()} of ${feedRows}`);
+
+// A card stretched to a neighbouring feed's height is the defect this guards:
+// the chart card should be sized by its own contents.
+const [chartBox, feedBox] = await Promise.all([
+  page.locator('.grid-top > .card').first().boundingBox(),
+  page.locator('.grid-top > .card').last().boundingBox()
+]);
+check('the chart card is not stretched to the feed',
+  chartBox.height < feedBox.height, `${chartBox.height} vs ${feedBox.height}`);
 check('sidebar is present', await page.locator('.sidebar a').count() === 8);
 
 /* ------------------------------------------------------------- mood check */

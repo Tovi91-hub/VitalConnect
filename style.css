@@ -923,17 +923,6 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
  * ==================================================================== */
 
 .chart-figure { margin: var(--space-4) 0 0; }
-.trend-chart { width: 100%; height: 140px; overflow: visible; }
-.trend-grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
-.trend-line polyline {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.trend-dots circle { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 1.5; }
 .chart-axis {
   display: flex;
   justify-content: space-between;
@@ -1237,7 +1226,13 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
 .tc-stop-top    { stop-color: var(--brand); stop-opacity: .22; }
 .tc-stop-bottom { stop-color: var(--brand); stop-opacity: 0; }
 
-.tc-area { fill: url(#tcFill); stroke: none; }
+.tc-area { stroke: none; }
+.tc-area-demo { fill: url(#tcFill); }   /* the homepage example only */
+.tc-dot {
+  fill: var(--brand);
+  stroke: var(--bg-raised);
+  stroke-width: 2;
+}
 .tc-line {
   fill: none;
   stroke: var(--brand);
@@ -1384,3 +1379,17 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Grid cells stretch to the tallest sibling by default, which is right for
+   cards that pair up and wrong when one of them is a feed of arbitrary
+   length: the chart beside it inherits hundreds of pixels of empty white.
+   This opts a row out so each card is only as tall as its own contents. */
+.grid-top { align-items: start; }
+
+/* The generated charts share the hero chart's visual language but are drawn
+   into much smaller boxes. Two things do not survive that reduction on their
+   own: a stroke measured in user units thins out as the viewBox is scaled
+   down, and 12px axis type lands under 10px. */
+.tc-line { vector-effect: non-scaling-stroke; }
+.chart-figure .tc-axis { font-size: 15px; }
+.chart-figure .tc-dot { stroke-width: 2.5; }

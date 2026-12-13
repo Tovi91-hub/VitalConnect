@@ -753,15 +753,55 @@ const VitalConnect = (() => {
    * would misrepresent a skipped day as a terrible one. A visually hidden table
    * carries the same numbers for screen readers.
    */
-  function moodTrendChart(series, { height = 110 } = {}) {
-    const width = 320;
-    const padX = 8;
-    const padY = 14;
-    const span = Math.max(1, series.length - 1);
-    const x = index => padX + (index / span) * (width - padX * 2);
-    const y = score => height - padY - ((score - 1) / 4) * (height - padY * 2);
+  /**
+   * Catmull-Rom through the points, converted to cubic beziers. A mood line
+   * read at a glance is about shape, and straight segments between daily
+   * averages exaggerate every single-day blip into a spike.
+   */
+  function smoothPath(points) {
+    if (points.length === 1) return '';
+    let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const p0 = points[i - 1] || points[i];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[i + 2] || p2;
+      const c1x = p1.x + (p2.x - p0.x) / 6;
+      const c1y = p1.y + (p2.y - p0.y) / 6;
+      const c2x = p2.x - (p3.x - p1.x) / 6;
+      const c2y = p2.y - (p3.y - p1.y) / 6;
+      d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)},` +
+           ` ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return d;
+  }
 
-    // Split into runs of consecutive logged days so gaps stay gaps.
+  /**
+   * The member's own mood trend. This is the payoff the whole product
+   * promises, so it is drawn to the same standard as the example on the
+   * homepage rather than as a sparkline: labelled bands, a filled area, and
+   * a smoothed line.
+   *
+   * The viewBox is fixed and the aspect ratio preserved. The previous version
+   * stretched with preserveAspectRatio="none", which skewed the stroke width
+   * and squashed the dots into ellipses at anything but one exact width.
+   *
+   * Days with no entry stay gaps: the line breaks rather than inventing a
+   * value, because a missed day is information too.
+   */
+  function moodTrendChart(series) {
+    const logged = series.filter(point => point.average !== null);
+    if (!logged.length) {
+      return '<div class="empty-state">No entries in this window yet. Your trend line appears once you log a mood.</div>';
+    }
+
+    const W = 460, H = 240;
+    const left = 44, right = 16, top = 18, bottom = 34;
+    const span = Math.max(1, series.length - 1);
+    const x = index => left + (index / span) * (W - left - right);
+    const y = score => (H - bottom) - ((score - 1) / 4) * (H - top - bottom);
+
+    // Runs of consecutive logged days, so a gap in the data is a gap on screen.
     const runs = [];
     let run = [];
     series.forEach((point, index) => {
@@ -769,28 +809,33 @@ const VitalConnect = (() => {
         if (run.length) runs.push(run);
         run = [];
       } else {
-        run.push({ index, ...point });
+        run.push({ index, ...point, x: x(index), y: y(point.average) });
       }
     });
     if (run.length) runs.push(run);
 
-    const lines = runs
-      .filter(points => points.length > 1)
-      .map(points => `<polyline points="${points.map(p => `${x(p.index).toFixed(1)},${y(p.average).toFixed(1)}`).join(' ')}" />`)
+    // Unique per render: two charts on one page must not share a gradient.
+    const gradient = `vcFill-${Core.uid()}`;
+
+    const areas = runs.filter(points => points.length > 1).map(points => {
+      const line = smoothPath(points);
+      const baseline = H - bottom;
+      return `<path class="tc-area" fill="url(#${gradient})" d="${line} L ${points[points.length - 1].x.toFixed(1)} ${baseline} L ${points[0].x.toFixed(1)} ${baseline} Z"/>`;
+    }).join('');
+
+    const lines = runs.filter(points => points.length > 1)
+      .map(points => `<path class="tc-line" d="${smoothPath(points)}"/>`)
       .join('');
 
-    const dots = runs.flat()
-      .map(p => `<circle cx="${x(p.index).toFixed(1)}" cy="${y(p.average).toFixed(1)}" r="3"><title>${escAttr(`${p.label}: ${p.average.toFixed(1)} of 5`)}</title></circle>`)
-      .join('');
+    const dots = runs.flat().map(p =>
+      `<circle class="tc-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4"><title>${escAttr(`${p.label}: ${p.average.toFixed(1)} of 5`)}</title></circle>`
+    ).join('');
 
-    const logged = series.filter(point => point.average !== null);
-    if (!logged.length) {
-      return '<div class="empty-state">No entries in this window yet. Your trend line appears once you log a mood.</div>';
-    }
-
-    const gridlines = [1, 3, 5]
-      .map(score => `<line x1="${padX}" x2="${width - padX}" y1="${y(score).toFixed(1)}" y2="${y(score).toFixed(1)}" />`)
-      .join('');
+    // Named bands, not bare numbers: "Low" says more at a glance than "1".
+    const bands = [[5, 'Good'], [3, 'Even'], [1, 'Low']].map(([score, label]) => `
+      <line class="tc-grid" x1="${left}" x2="${W - right}" y1="${y(score).toFixed(1)}" y2="${y(score).toFixed(1)}"/>
+      <text class="tc-axis" x="${left - 10}" y="${(y(score) + 4).toFixed(1)}" text-anchor="end">${label}</text>`
+    ).join('');
 
     const rows = logged
       .map(point => `<tr><th scope="row">${esc(point.label)}</th><td>${point.average.toFixed(1)}</td></tr>`)
@@ -798,12 +843,18 @@ const VitalConnect = (() => {
 
     return `
       <figure class="chart-figure">
-        <svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img"
-             aria-label="Average daily mood score over the last ${series.length} days, from 1 (low) to 5 (high)"
-             preserveAspectRatio="none">
-          <g class="trend-grid">${gridlines}</g>
-          <g class="trend-line">${lines}</g>
-          <g class="trend-dots">${dots}</g>
+        <svg class="trend-chart" viewBox="0 0 ${W} ${H}" role="img"
+             aria-label="Average daily mood score over the last ${series.length} days, from 1 (low) to 5 (high)">
+          <defs>
+            <linearGradient id="${gradient}" x1="0" y1="0" x2="0" y2="1">
+              <stop class="tc-stop-top" offset="0%"/>
+              <stop class="tc-stop-bottom" offset="100%"/>
+            </linearGradient>
+          </defs>
+          ${bands}
+          ${areas}
+          ${lines}
+          ${dots}
         </svg>
         <figcaption class="chart-axis">
           <span>${esc(series[0].label)}</span>
