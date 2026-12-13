@@ -127,8 +127,37 @@ check('no plaintext password in storage',
 
 check('dashboard greets the member', (await page.locator('.welcome-strip h1').innerText()).includes('Demo'));
 check('dashboard shows metric cards', await page.locator('.metric-card').count() === 4);
-check('dashboard renders the trend chart', await page.locator('.trend-chart polyline').count() > 0);
+check('dashboard renders the trend chart', await page.locator('.trend-chart .tc-line').count() > 0);
+// The chart is the product's payoff, so it has to arrive fully drawn: a
+// filled area, labelled bands and a point per logged day, not a bare line.
+check('the trend chart is drawn, not sketched',
+  await page.locator('.trend-chart .tc-area').count() > 0 &&
+  await page.locator('.trend-chart .tc-dot').count() > 0 &&
+  // innerText is a HTMLElement property, so SVG <text> has to be read
+  // through textContent.
+  (await page.locator('.trend-chart .tc-axis')
+    .evaluateAll(nodes => nodes.map(n => n.textContent))).join(' ') === 'Good Even Low');
+// Its aspect ratio has to survive the card: a chart scaled by a browser with
+// preserveAspectRatio="none" skews the stroke and turns the dots into ovals.
+check('the trend chart keeps its aspect ratio',
+  await page.locator('.trend-chart').first().getAttribute('preserveAspectRatio') === null);
 check('dashboard shows a community feed', await page.locator('.activity-feed li').count() > 0);
+
+// CLAUDE.md requires seeded content to carry a Sample tag wherever it shows.
+// The dashboard feed is a place it shows.
+const feedRows = await page.locator('.activity-feed li').count();
+check('every seeded post in the dashboard feed is tagged Sample',
+  await page.locator('.activity-feed li .tag-sample').count() === feedRows,
+  `${await page.locator('.activity-feed li .tag-sample').count()} of ${feedRows}`);
+
+// A card stretched to a neighbouring feed's height is the defect this guards:
+// the chart card should be sized by its own contents.
+const [chartBox, feedBox] = await Promise.all([
+  page.locator('.grid-top > .card').first().boundingBox(),
+  page.locator('.grid-top > .card').last().boundingBox()
+]);
+check('the chart card is not stretched to the feed',
+  chartBox.height < feedBox.height, `${chartBox.height} vs ${feedBox.height}`);
 check('sidebar is present', await page.locator('.sidebar a').count() === 8);
 
 /* ------------------------------------------------------------- mood check */
@@ -646,6 +675,92 @@ check('account deletion scrubs the address from other members\' posts',
   JSON.stringify(residue));
 check('other members\' posts survive the deletion', residue.othersPostsKept > 0);
 await recovered.close();
+
+/* -------------------------------------------------- offline and install */
+
+// The whole premise is one tap a day on a phone, which means the app has to
+// open on a train. This drives the real service worker in its own context,
+// then pulls the network out from under it. 127.0.0.1 counts as a secure
+// origin, so registration behaves here exactly as it does on the live site.
+const offlineCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const offline = await offlineCtx.newPage();
+
+await offline.goto(`${BASE}/index.html`);
+const registration = await offline.evaluate(async () => {
+  const reg = await navigator.serviceWorker.ready.catch(() => null);
+  return reg ? { scoped: reg.scope.endsWith('/'), active: !!reg.active } : null;
+});
+check('service worker registers and activates', !!registration && registration.active,
+  JSON.stringify(registration));
+
+const manifestOk = await offline.evaluate(async () => {
+  const href = document.querySelector('link[rel="manifest"]')?.href;
+  if (!href) return null;
+  const res = await fetch(href);
+  const json = await res.json();
+  const icons = await Promise.all(
+    json.icons.map(icon => fetch(new URL(icon.src, href)).then(r => r.status))
+  );
+  return { status: res.status, icons, name: json.short_name };
+});
+check('manifest and its icons are served',
+  !!manifestOk && manifestOk.status === 200 && manifestOk.icons.every(s => s === 200),
+  JSON.stringify(manifestOk));
+
+// An install bar that appeared without the browser offering installation
+// would be a dead end, so its default state is absent.
+check('no install bar without a browser prompt',
+  await offline.locator('#installBar').count() === 0);
+
+await offlineCtx.setOffline(true);
+await offline.reload({ waitUntil: 'load' });
+const offlineHome = await offline.evaluate(() => ({
+  heading: !!document.querySelector('h1'),
+  checkin: !!document.querySelector('#homeCheckin .checkin-title, #homeCheckin .mood-option'),
+  // A cached page without its cached stylesheet would still "load", so the
+  // computed background proves style.css came back too.
+  styled: getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)'
+}));
+check('the homepage loads with no network',
+  offlineHome.heading && offlineHome.checkin && offlineHome.styled, JSON.stringify(offlineHome));
+
+// Precaching means pages the visitor never opened while online are there too.
+await offline.goto(`${BASE}/about.html`, { waitUntil: 'load' });
+check('a page never visited online still loads offline',
+  (await offline.locator('.site-header .nav-links a').count()) >= 4 &&
+  (await offline.locator('h1').count()) === 1);
+
+await offlineCtx.setOffline(false);
+
+// The check-in has to survive a mis-tap and a returning visit, because both
+// happen far more often than a first visit does.
+await offline.goto(`${BASE}/index.html`);
+await offline.evaluate(() => localStorage.removeItem('vc_guest'));
+await offline.reload();
+await offline.locator('#homeCheckin button[data-mood="Anxious"]').click();
+check('a guest check-in is stored',
+  await offline.evaluate(() => JSON.parse(localStorage.getItem('vc_guest') || '[]').length) === 1);
+
+await offline.locator('#homeUndo').click();
+check('undo removes the entry and returns the picker',
+  await offline.evaluate(() => JSON.parse(localStorage.getItem('vc_guest') || '[]').length) === 0 &&
+  await offline.locator('#homeMoodGrid').count() === 1);
+
+await offline.locator('#homeCheckin button[data-mood="Calm"]').click();
+await offline.fill('#homeNote', 'slept badly');
+await offline.locator('#homeNoteSave').click();
+await offline.reload();
+const returning = await offline.evaluate(() => ({
+  mood: document.querySelector('#homeCheckin .checkin-title')?.textContent.trim(),
+  note: document.querySelector('#homeNote')?.value,
+  grid: document.querySelectorAll('#homeMoodGrid').length
+}));
+check('a returning visitor sees today\'s entry, not a blank grid',
+  returning.mood === 'Calm.' && returning.note === 'slept badly' && returning.grid === 0,
+  JSON.stringify(returning));
+
+await offline.close();
+await offlineCtx.close();
 
 await browser.close();
 

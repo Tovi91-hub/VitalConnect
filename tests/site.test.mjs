@@ -204,6 +204,72 @@ check('no absolute asset paths', absolute.length === 0, absolute.join(', '));
 check('og:image is present and sized', existsSync(join(ROOT, 'og-image.png')) &&
   read('index.html').includes('og:image:width" content="1200"'));
 
+/* ---------------------------------------------------------------- *
+ * Installability. The manifest, its icons and the service worker are
+ * the difference between a site people visit and an app that sits on
+ * a home screen, and all three fail silently when they drift.
+ * ---------------------------------------------------------------- */
+
+const manifestRaw = read('manifest.webmanifest');
+let manifest = null;
+try { manifest = JSON.parse(manifestRaw); } catch { /* reported below */ }
+check('manifest.webmanifest is valid JSON', manifest !== null);
+
+if (manifest) {
+  check('manifest theme_color tracks --brand', manifest.theme_color === brandLight,
+    `${manifest.theme_color} vs ${brandLight}`);
+  check('manifest is standalone and scoped relatively',
+    manifest.display === 'standalone' && manifest.scope === './' &&
+    !manifest.start_url.startsWith('/'));
+
+  // Reads width and height straight out of the PNG IHDR chunk, so a resized
+  // or swapped icon cannot keep claiming a size it no longer has.
+  const pngSize = name => {
+    const buf = readFileSync(join(ROOT, name));
+    return `${buf.readUInt32BE(16)}x${buf.readUInt32BE(20)}`;
+  };
+
+  for (const icon of manifest.icons) {
+    check(`icon ${icon.src} exists`, existsSync(join(ROOT, icon.src)));
+    if (existsSync(join(ROOT, icon.src))) {
+      check(`icon ${icon.src} really is ${icon.sizes}`, pngSize(icon.src) === icon.sizes,
+        pngSize(icon.src));
+    }
+  }
+
+  // Android crops a maskable icon to a shape of its choosing, so at least one
+  // icon has to declare that it survives it.
+  check('a maskable icon is declared',
+    manifest.icons.some(icon => String(icon.purpose || '').includes('maskable')));
+
+  for (const url of (manifest.shortcuts || []).map(s => s.url)) {
+    check(`manifest shortcut ${url} points at a real page`,
+      existsSync(join(ROOT, url.replace('./', ''))));
+  }
+}
+
+check('apple-touch-icon.png exists', existsSync(join(ROOT, 'apple-touch-icon.png')));
+
+for (const page of pages) {
+  const html = read(page);
+  check(`${page} links the manifest`, html.includes('rel="manifest"'));
+  check(`${page} links the apple touch icon`, html.includes('rel="apple-touch-icon"'));
+}
+
+/* The service worker precaches the shell by hand, so adding a page or a
+ * feature script without listing it there would leave that one file
+ * unreachable offline — exactly the kind of gap nobody notices until they
+ * are on a train. This fails until sw.js agrees with the directory. */
+const sw = read('sw.js');
+for (const page of pages) {
+  check(`sw.js precaches ${page}`, sw.includes(`'./${page}'`));
+}
+for (const asset of readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'sw.js')) {
+  check(`sw.js precaches ${asset}`, sw.includes(`'./${asset}'`));
+}
+check('sw.js precaches the stylesheet', sw.includes("'./style.css'"));
+check('sw.js names a versioned cache', /const CACHE = 'vitalconnect-v\d+'/.test(sw));
+
 /* ---------------------------------------------------------------- */
 
 console.log('\n' + '-'.repeat(58));

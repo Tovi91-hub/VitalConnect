@@ -590,7 +590,7 @@ function initDashboard() {
         ${metric('Your posts', prayers.length + blessings.length + help.length, `${openHelp} open request${openHelp === 1 ? '' : 's'} community-wide`)}
       </section>
 
-      <div class="grid grid-2">
+      <div class="grid grid-2 grid-top">
         <section class="card">
           <h2>Your mood, last 14 days</h2>
           <p class="mini">Average score per day on a scale of 1 (low) to 5 (high).</p>
@@ -610,7 +610,9 @@ function initDashboard() {
               <div>
                 <a href="${VitalConnect.escAttr(item.href)}">${VitalConnect.esc(item.title)}</a>
                 <p class="mini">${VitalConnect.esc(VitalConnect.truncate(item.summary, 90))}</p>
-                <p class="mini muted">${VitalConnect.esc(item.authorName)} · ${VitalConnect.esc(VitalConnect.relativeTime(item.createdAt))}</p>
+                <p class="mini muted">${VitalConnect.esc(item.authorName)}${VitalConnect.isSampleAuthor(item.authorEmail)
+                  ? ' <span class="tag-sample" title="Example content, not a post from a real member">Sample</span>'
+                  : ''} · ${VitalConnect.esc(VitalConnect.relativeTime(item.createdAt))}</p>
               </div>
             </li>`).join('')}</ul>` : '<div class="empty-state">Nothing posted yet.</div>'}
         </section>

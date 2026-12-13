@@ -48,6 +48,15 @@ function distinctDays(entries) {
   return new Set(entries.map(entry => VitalConnect.dayKey(entry.createdAt))).size;
 }
 
+/** The most recent entry logged today, or null. */
+function todaysEntry(entries) {
+  const today = VitalConnect.dayKey(new Date().toISOString());
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    if (VitalConnect.dayKey(entries[i].createdAt) === today) return entries[i];
+  }
+  return null;
+}
+
 function initHome() {
   const mount = document.getElementById('homeCheckin');
   if (!mount) return;
@@ -55,6 +64,17 @@ function initHome() {
   const session = VitalConnect.getSession();
   if (session) {
     renderSignedIn(mount, session);
+    return;
+  }
+
+  // Someone who already checked in today is shown what they said, not asked
+  // again from a blank grid. Coming back to a card that remembers you is the
+  // difference between a page you visit and something that is keeping track
+  // with you — and it is also the honest state of the data.
+  const entries = readGuest();
+  const today = todaysEntry(entries);
+  if (today) {
+    renderResult(mount, entries, today, { returning: true });
     return;
   }
 
@@ -80,7 +100,7 @@ function renderPicker(mount) {
     <h2 class="checkin-title">${returning ? 'How are you now?' : 'How are you, right now?'}</h2>
     <p class="mini">${returning
       ? 'One tap. It takes longer to read this line.'
-      : 'One tap. No account, no email, nothing to install.'}</p>
+      : 'One tap. No account, no email, no app store.'}</p>
     <div class="mood-grid checkin-grid" id="homeMoodGrid" role="group" aria-label="Choose how you feel right now">
       ${VitalConnect.MOODS.map(mood => `
         <button type="button" class="mood-option tone-${VitalConnect.escAttr(mood.tone)} checkin-chip"
@@ -130,14 +150,17 @@ function renderBlocked(mount, moodName) {
   mount.querySelector('#homeRetry').addEventListener('click', () => renderPicker(mount));
 }
 
-function renderResult(mount, entries, entry) {
+function renderResult(mount, entries, entry, options = {}) {
   const days = distinctDays(entries);
   const meta = VitalConnect.moodMeta(entry.mood);
+  const returning = options.returning === true;
 
   mount.innerHTML = `
     <p class="eyebrow">Checked in · ${VitalConnect.esc(VitalConnect.relativeTime(entry.createdAt))}</p>
     <h2 class="checkin-title">${VitalConnect.esc(entry.mood)}.</h2>
-    <p class="mini">${VitalConnect.esc(reflectionFor(meta.tone))}</p>
+    <p class="mini">${VitalConnect.esc(returning
+      ? 'That is what you logged today. Change it if the day has turned.'
+      : reflectionFor(meta.tone))}</p>
 
     ${renderStrip(entries)}
 
@@ -154,12 +177,30 @@ function renderResult(mount, entries, entry) {
         <a class="btn" href="register.html">Keep these entries</a>
         <button type="button" class="btn-ghost" id="homeAgain">Check in again</button>
       </div>
-      <p class="mini">An account is free, stays on this device, and unlocks your chart and CSV export.</p>
+      <p class="mini">
+        An account is free, stays on this device, and unlocks your chart and CSV export.
+        <button type="button" class="link-button" id="homeUndo">${returning
+          ? 'Remove today&rsquo;s entry'
+          : 'Tapped the wrong one?'}</button>
+      </p>
     </div>`;
 
   mount.querySelector('#homeAgain').addEventListener('click', () => renderPicker(mount));
 
+  // An eleven-button grid on a phone gets mis-tapped, and a wrong entry in a
+  // record you are meant to trust is worse than no entry. Undo removes it
+  // outright rather than logging a correction on top of the mistake.
+  mount.querySelector('#homeUndo').addEventListener('click', () => {
+    const remaining = readGuest().filter(item => item.id !== entry.id);
+    if (!writeGuest(remaining)) {
+      renderBlocked(mount, entry.mood);
+      return;
+    }
+    renderPicker(mount);
+  });
+
   const note = mount.querySelector('#homeNote');
+  note.value = entry.note || '';
   const save = mount.querySelector('#homeNoteSave');
   save.addEventListener('click', () => {
     const all = readGuest();

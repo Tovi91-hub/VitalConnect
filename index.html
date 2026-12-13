@@ -21,6 +21,8 @@
   <meta name="twitter:description" content="Check in with yourself in one tap and watch the pattern appear. No account needed, nothing leaves your device, and no server ever sees it.">
   <meta name="twitter:image" content="https://vitalconnect.myvitalharmony.com/og-image.png">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script>
     /* Applies the saved theme before the first paint, so the page never
@@ -97,6 +99,10 @@
         <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
         <path d="M12 14v2.5"/>
       </symbol>
+      <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
       <symbol id="i-erase" viewBox="0 0 24 24">
         <path d="M4 20h16"/>
         <path d="M8.5 16.5l-3-3a1.8 1.8 0 0 1 0-2.5l7-7a1.8 1.8 0 0 1 2.5 0l3.5 3.5a1.8 1.8 0 0 1 0 2.5l-6.5 6.5z"/>
@@ -116,6 +122,11 @@
     </noscript>
 
     <section class="hero">
+      <div class="aurora" aria-hidden="true">
+        <svg class="aurora-grain" aria-hidden="true" focusable="false">
+          <rect width="100%" height="100%" filter="url(#grain)"/>
+        </svg>
+      </div>
       <div class="container hero-grid">
         <div class="hero-copy">
           <span class="eyebrow">Free · No account · Nothing leaves your device</span>
@@ -161,7 +172,7 @@
       <text class="tc-axis" x="34" y="116.0" text-anchor="end">Even</text>
       <line class="tc-grid" x1="44" y1="206.0" x2="744" y2="206.0"/>
       <text class="tc-axis" x="34" y="210.0" text-anchor="end">Low</text>
-      <path class="tc-area" d="M 44.0 65.0 C 48.0 65.0, 60.1 57.2, 68.1 65.0 C 76.2 72.8, 84.2 112.0, 92.3 112.0 C 100.3 112.0, 108.4 65.0, 116.4 65.0 C 124.5 65.0, 132.5 104.2, 140.6 112.0 C 148.6 119.8, 156.6 104.2, 164.7 112.0 C 172.7 119.8, 180.8 159.0, 188.8 159.0 C 196.9 159.0, 204.9 112.0, 213.0 112.0 C 221.0 112.0, 229.1 151.2, 237.1 159.0 C 245.1 166.8, 253.2 151.2, 261.2 159.0 C 269.3 166.8, 277.3 206.0, 285.4 206.0 C 293.4 206.0, 301.5 166.8, 309.5 159.0 C 317.6 151.2, 325.6 151.2, 333.7 159.0 C 341.7 166.8, 349.7 206.0, 357.8 206.0 C 365.8 206.0, 373.9 166.8, 381.9 159.0 C 390.0 151.2, 398.0 166.8, 406.1 159.0 C 414.1 151.2, 422.2 112.0, 430.2 112.0 C 438.3 112.0, 446.3 159.0, 454.3 159.0 C 462.4 159.0, 470.4 119.8, 478.5 112.0 C 486.5 104.2, 494.6 119.8, 502.6 112.0 C 510.7 104.2, 518.7 65.0, 526.8 65.0 C 534.8 65.0, 542.9 112.0, 550.9 112.0 C 558.9 112.0, 567.0 72.8, 575.0 65.0 C 583.1 57.2, 591.1 65.0, 599.2 65.0 C 607.2 65.0, 615.3 72.8, 623.3 65.0 C 631.4 57.2, 639.4 18.0, 647.4 18.0 C 655.5 18.0, 663.5 57.2, 671.6 65.0 C 679.6 72.8, 687.7 72.8, 695.7 65.0 C 703.8 57.2, 711.8 18.0, 719.9 18.0 C 727.9 18.0, 740.0 57.2, 744.0 65.0 L 744.0 206.0 L 44.0 206.0 Z"/>
+      <path class="tc-area tc-area-demo" d="M 44.0 65.0 C 48.0 65.0, 60.1 57.2, 68.1 65.0 C 76.2 72.8, 84.2 112.0, 92.3 112.0 C 100.3 112.0, 108.4 65.0, 116.4 65.0 C 124.5 65.0, 132.5 104.2, 140.6 112.0 C 148.6 119.8, 156.6 104.2, 164.7 112.0 C 172.7 119.8, 180.8 159.0, 188.8 159.0 C 196.9 159.0, 204.9 112.0, 213.0 112.0 C 221.0 112.0, 229.1 151.2, 237.1 159.0 C 245.1 166.8, 253.2 151.2, 261.2 159.0 C 269.3 166.8, 277.3 206.0, 285.4 206.0 C 293.4 206.0, 301.5 166.8, 309.5 159.0 C 317.6 151.2, 325.6 151.2, 333.7 159.0 C 341.7 166.8, 349.7 206.0, 357.8 206.0 C 365.8 206.0, 373.9 166.8, 381.9 159.0 C 390.0 151.2, 398.0 166.8, 406.1 159.0 C 414.1 151.2, 422.2 112.0, 430.2 112.0 C 438.3 112.0, 446.3 159.0, 454.3 159.0 C 462.4 159.0, 470.4 119.8, 478.5 112.0 C 486.5 104.2, 494.6 119.8, 502.6 112.0 C 510.7 104.2, 518.7 65.0, 526.8 65.0 C 534.8 65.0, 542.9 112.0, 550.9 112.0 C 558.9 112.0, 567.0 72.8, 575.0 65.0 C 583.1 57.2, 591.1 65.0, 599.2 65.0 C 607.2 65.0, 615.3 72.8, 623.3 65.0 C 631.4 57.2, 639.4 18.0, 647.4 18.0 C 655.5 18.0, 663.5 57.2, 671.6 65.0 C 679.6 72.8, 687.7 72.8, 695.7 65.0 C 703.8 57.2, 711.8 18.0, 719.9 18.0 C 727.9 18.0, 740.0 57.2, 744.0 65.0 L 744.0 206.0 L 44.0 206.0 Z"/>
       <path class="tc-line" d="M 44.0 65.0 C 48.0 65.0, 60.1 57.2, 68.1 65.0 C 76.2 72.8, 84.2 112.0, 92.3 112.0 C 100.3 112.0, 108.4 65.0, 116.4 65.0 C 124.5 65.0, 132.5 104.2, 140.6 112.0 C 148.6 119.8, 156.6 104.2, 164.7 112.0 C 172.7 119.8, 180.8 159.0, 188.8 159.0 C 196.9 159.0, 204.9 112.0, 213.0 112.0 C 221.0 112.0, 229.1 151.2, 237.1 159.0 C 245.1 166.8, 253.2 151.2, 261.2 159.0 C 269.3 166.8, 277.3 206.0, 285.4 206.0 C 293.4 206.0, 301.5 166.8, 309.5 159.0 C 317.6 151.2, 325.6 151.2, 333.7 159.0 C 341.7 166.8, 349.7 206.0, 357.8 206.0 C 365.8 206.0, 373.9 166.8, 381.9 159.0 C 390.0 151.2, 398.0 166.8, 406.1 159.0 C 414.1 151.2, 422.2 112.0, 430.2 112.0 C 438.3 112.0, 446.3 159.0, 454.3 159.0 C 462.4 159.0, 470.4 119.8, 478.5 112.0 C 486.5 104.2, 494.6 119.8, 502.6 112.0 C 510.7 104.2, 518.7 65.0, 526.8 65.0 C 534.8 65.0, 542.9 112.0, 550.9 112.0 C 558.9 112.0, 567.0 72.8, 575.0 65.0 C 583.1 57.2, 591.1 65.0, 599.2 65.0 C 607.2 65.0, 615.3 72.8, 623.3 65.0 C 631.4 57.2, 639.4 18.0, 647.4 18.0 C 655.5 18.0, 663.5 57.2, 671.6 65.0 C 679.6 72.8, 687.7 72.8, 695.7 65.0 C 703.8 57.2, 711.8 18.0, 719.9 18.0 C 727.9 18.0, 740.0 57.2, 744.0 65.0"/>
       <circle class="tc-low" cx="285.4" cy="206.0" r="5"/>
       <circle class="tc-now" cx="744.0" cy="65.0" r="5"/>
@@ -256,9 +267,9 @@
             <svg class="card-icon" aria-hidden="true" focusable="false"><use href="#i-offline"/></svg>
             <h3>Works without a connection</h3>
             <p class="mini">
-              No install, no app store, no account required to start. Once the page has
-              loaded it keeps working offline, because everything it needs is already
-              on your device.
+              Add it to your home screen in one step &mdash; no app store, no download,
+              no account. After that it opens on a train, on a plane, in a basement:
+              everything it needs is already on your device.
             </p>
           </article>
           <article class="card">

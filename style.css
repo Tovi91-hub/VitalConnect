@@ -923,17 +923,6 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
  * ==================================================================== */
 
 .chart-figure { margin: var(--space-4) 0 0; }
-.trend-chart { width: 100%; height: 140px; overflow: visible; }
-.trend-grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
-.trend-line polyline {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.trend-dots circle { fill: var(--brand); stroke: var(--bg-raised); stroke-width: 1.5; }
 .chart-axis {
   display: flex;
   justify-content: space-between;
@@ -1237,7 +1226,13 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
 .tc-stop-top    { stop-color: var(--brand); stop-opacity: .22; }
 .tc-stop-bottom { stop-color: var(--brand); stop-opacity: 0; }
 
-.tc-area { fill: url(#tcFill); stroke: none; }
+.tc-area { stroke: none; }
+.tc-area-demo { fill: url(#tcFill); }   /* the homepage example only */
+.tc-dot {
+  fill: var(--brand);
+  stroke: var(--bg-raised);
+  stroke-width: 2;
+}
 .tc-line {
   fill: none;
   stroke: var(--brand);
@@ -1268,3 +1263,133 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
   .card-icon { width: 24px; height: 24px; }
   .tc-axis { font-size: 14px; }
 }
+
+/* ------------------------------------------------------------------ *
+ * Atmospheric hero
+ * Light rather than photography: layered radial gradients in the brand
+ * colours, with a fractal-noise grain over the top to kill the banding
+ * that large soft gradients produce on 8-bit displays. Costs no bytes,
+ * carries no licence, and recolours itself for dark mode.
+ * ------------------------------------------------------------------ */
+.hero { position: relative; isolation: isolate; overflow: hidden; }
+.hero > .container { position: relative; z-index: 1; }
+
+.aurora {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 150%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(42% 46% at 18% 14%, var(--aurora-1) 0%, transparent 70%),
+    radial-gradient(38% 42% at 82% 8%, var(--aurora-2) 0%, transparent 72%),
+    radial-gradient(50% 50% at 62% 72%, var(--aurora-3) 0%, transparent 75%);
+}
+
+.aurora-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .035;
+  mix-blend-mode: multiply;
+}
+
+:root {
+  --aurora-1: rgba(0, 113, 90, .16);
+  --aurora-2: rgba(201, 162, 39, .13);
+  --aurora-3: rgba(0, 151, 111, .10);
+}
+
+:root[data-theme="dark"] {
+  --aurora-1: rgba(94, 196, 168, .13);
+  --aurora-2: rgba(226, 189, 72, .09);
+  --aurora-3: rgba(16, 43, 37, .55);
+}
+:root[data-theme="dark"] .aurora-grain { mix-blend-mode: screen; opacity: .05; }
+
+@media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
+
+/* ---------------------------------------------------------------------------
+   Install bar
+   Only ever in the DOM when the browser has confirmed the app is installable,
+   so this styles something most visits never see. It sits opposite the toast
+   region rather than on top of it, and below it in the stack, so a message
+   about a failed save is never hidden by an invitation to install.
+   --------------------------------------------------------------------------- */
+.install-bar {
+  position: fixed;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 110;
+  width: min(420px, calc(100vw - var(--space-6)));
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand);
+  box-shadow: var(--shadow-md);
+}
+.install-text {
+  margin: 0;
+  font-size: .92rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  min-width: 0;
+}
+.install-text strong { color: var(--ink); }
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.install-actions .btn,
+.install-actions .btn-ghost { padding: 8px 16px; font-size: .9rem; }
+
+@media (max-width: 620px) {
+  /* Full width on a phone, where a floating card would crowd the thumb zone
+     the check-in buttons occupy. */
+  .install-bar {
+    left: var(--space-3);
+    right: var(--space-3);
+    width: auto;
+  }
+}
+
+/* A button that has to read as part of a sentence — "Tapped the wrong one?"
+   belongs inline in the small print, not as a third competing CTA, but it
+   performs an action so it must stay a <button> for assistive tech. */
+.link-button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.link-button:hover { color: var(--brand-strong); }
+.link-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Grid cells stretch to the tallest sibling by default, which is right for
+   cards that pair up and wrong when one of them is a feed of arbitrary
+   length: the chart beside it inherits hundreds of pixels of empty white.
+   This opts a row out so each card is only as tall as its own contents. */
+.grid-top { align-items: start; }
+
+/* The generated charts share the hero chart's visual language but are drawn
+   into much smaller boxes. Two things do not survive that reduction on their
+   own: a stroke measured in user units thins out as the viewBox is scaled
+   down, and 12px axis type lands under 10px. */
+.tc-line { vector-effect: non-scaling-stroke; }
+.chart-figure .tc-axis { font-size: 15px; }
+.chart-figure .tc-dot { stroke-width: 2.5; }

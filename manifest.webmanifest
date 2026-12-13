@@ -1,0 +1,30 @@
+{
+  "name": "VitalConnect — daily check-in",
+  "short_name": "VitalConnect",
+  "description": "Check in with yourself in one tap and watch the pattern appear. Nothing leaves your device.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#00715a",
+  "background_color": "#ffffff",
+  "categories": ["health", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Check in now",
+      "short_name": "Check in",
+      "url": "./mood-check.html",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "See my trend",
+      "short_name": "Trend",
+      "url": "./mood-history.html",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
