@@ -282,6 +282,14 @@ function initRegister() {
  * Profile
  * ==================================================================== */
 
+/* Each figure in the profile header links to the page that lists those entries. */
+const PROFILE_STATS = [
+  ['Moods', 'moods', 'mood-history.html'],
+  ['Prayers', 'prayers', 'my-posts.html?tab=Prayer'],
+  ['Listings', 'blessings', 'my-posts.html?tab=Blessing'],
+  ['Requests', 'help', 'my-posts.html?tab=Help']
+];
+
 function initProfile() {
   const shell = document.querySelector('#featureShell');
   const session = VitalConnect.getSession();
@@ -301,18 +309,19 @@ function initProfile() {
     ${VitalConnect.dashboardSidebar('profile.html')}
     <div class="stack">
       <section class="card profile-header">
-        <span class="avatar avatar-lg" aria-hidden="true">${VitalConnect.esc(VitalConnect.initials(user.name))}</span>
+        <div class="avatar-edit"></div>
         <div>
           <h1>${VitalConnect.esc(user.name)}</h1>
           <p class="mini">${VitalConnect.esc(user.email)} · ${VitalConnect.esc([user.city, user.state].filter(Boolean).join(', ') || 'Location not set')}</p>
           <p class="mini">Member since ${VitalConnect.esc(VitalConnect.formatDate(user.joinedAt || Date.now(), { dateStyle: 'long' }))} · ${VitalConnect.esc(user.role)}</p>
         </div>
-        <dl class="profile-stats">
-          <div><dt>Moods</dt><dd>${counts.moods}</dd></div>
-          <div><dt>Prayers</dt><dd>${counts.prayers}</dd></div>
-          <div><dt>Listings</dt><dd>${counts.blessings}</dd></div>
-          <div><dt>Requests</dt><dd>${counts.help}</dd></div>
-        </dl>
+        <nav class="profile-stats" aria-label="Your activity">
+          ${PROFILE_STATS.map(([label, key, href]) => `
+            <a class="profile-stat" href="${href}">
+              <span class="profile-stat-label">${label}</span>
+              <span class="profile-stat-value">${counts[key]}</span>
+            </a>`).join('')}
+        </nav>
       </section>
 
       <section class="card">
@@ -373,6 +382,68 @@ function initProfile() {
       </section>
     </div>`;
 
+  /* ---- Profile photo ------------------------------------------------ *
+   * With no server, the photo lives in LocalStorage alongside the account as
+   * a data URL. That storage is a few megabytes for the whole site, so the
+   * cropper exports a 512px square — tens of kilobytes — rather than the
+   * original file. A write that does not fit is reported instead of being
+   * swallowed: a member who was told "saved" and finds no photo next visit
+   * has no way to work out why.
+   * ------------------------------------------------------------------- */
+  const avatarBox = document.querySelector('.avatar-edit');
+
+  const storeAvatar = (value, message) => {
+    const users = VitalConnect.getCollection(VitalConnect.STORE.users);
+    const updated = users.map(item => {
+      if (item.email !== user.email) return item;
+      const next = { ...item };
+      if (value) next.avatar = value;
+      else delete next.avatar;
+      return next;
+    });
+
+    if (!VitalConnect.setCollection(VitalConnect.STORE.users, updated)) {
+      VitalConnect.toast('This browser would not store that photo. It may be out of space.', 'error');
+      return;
+    }
+
+    user.avatar = value;
+    VitalConnect.toast(message, 'success');
+    renderAvatarControls(true);
+    VitalConnect.renderShell(); // The header chip shows the same photo.
+  };
+
+  const wireAvatarControls = focusPick => {
+    const picker = avatarBox.querySelector('#avatarPick');
+    const file = avatarBox.querySelector('#avatarFile');
+    const clear = avatarBox.querySelector('#avatarClear');
+
+    picker.addEventListener('click', () => file.click());
+    if (clear) clear.addEventListener('click', () => storeAvatar('', 'Photo removed.'));
+
+    file.addEventListener('change', () => {
+      const chosen = file.files && file.files[0];
+      file.value = ''; // Otherwise choosing the same file twice fires nothing.
+      if (!chosen) return;
+      VitalConnect.cropImageToSquare(chosen).then(dataUrl => {
+        if (dataUrl) storeAvatar(dataUrl, 'Photo updated.');
+      });
+    });
+
+    if (focusPick) picker.focus();
+  };
+
+  const renderAvatarControls = focusPick => {
+    avatarBox.innerHTML = `
+      ${VitalConnect.avatarMarkup(user, 'avatar-xl')}
+      <button class="link-button" type="button" id="avatarPick">${user.avatar ? 'Change photo' : 'Add a photo'}</button>
+      ${user.avatar ? '<button class="link-button" type="button" id="avatarClear">Remove photo</button>' : ''}
+      <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="visually-hidden">`;
+    wireAvatarControls(focusPick);
+  };
+
+  renderAvatarControls(false);
+
   const form = document.querySelector('#profileForm');
   form.name.value = user.name || '';
   form.email.value = user.email || '';
@@ -402,7 +473,12 @@ function initProfile() {
         ? { ...item, name, city: form.city.value.trim(), state: form.state.value.trim(), bio: form.bio.value.trim() }
         : item
     );
-    VitalConnect.setCollection(VitalConnect.STORE.users, updated);
+    if (!VitalConnect.setCollection(VitalConnect.STORE.users, updated)) {
+      document.querySelector('#profileFeedback').innerHTML =
+        VitalConnect.createNotice('This browser would not save those changes. It may be out of space.', 'error');
+      VitalConnect.toast('Changes not saved.', 'error');
+      return;
+    }
 
     // Posts store a denormalised authorName so the boards render without a
     // per-item user lookup. A rename therefore has to be propagated, or old

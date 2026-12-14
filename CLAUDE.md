@@ -61,7 +61,7 @@ node tests/core.test.mjs        # 45 unit tests, no dependencies
 node tests/site.test.mjs        # 207 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
-node tests/e2e.mjs              # 119 browser checks (Playwright)
+node tests/e2e.mjs              # 137 browser checks (Playwright)
 ```
 
 Playwright is installed globally, not in the project. Resolve it through
@@ -99,6 +99,11 @@ pin and the local install together.
   secure context and this must work over plain HTTP and `file://`.
 - **Storage writes can fail** (quota, private mode). `setCollection` returns a
   boolean — check it before showing a success toast.
+- **Profile photos are data URLs in LocalStorage.** The cropper exports a 512px
+  square — WebP where the browser writes it, JPEG otherwise — which lands at
+  tens of kilobytes, small enough to sit alongside everything else.
+  `avatarMarkup()` in `app.js` is the only place that chooses between a photo
+  and initials; the header chip and the profile header both call it.
 - **Schema changes** need a bump to `SCHEMA_VERSION` and a forward migration
   in `migrate()`. Migrations are all-or-nothing: leave the version alone if
   any write fails.

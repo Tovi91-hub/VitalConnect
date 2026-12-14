@@ -16,6 +16,7 @@
  */
 
 import { createRequire } from 'node:module';
+import { deflateSync } from 'node:zlib';
 
 // Resolve Playwright whether it is installed locally or globally, so the
 // suite runs without a package.json in this dependency-free project.
@@ -35,6 +36,61 @@ try {
 }
 
 const BASE = process.env.VC_BASE_URL || 'http://127.0.0.1:8127';
+
+/* The avatar tests need a real image to upload. Rather than commit a binary
+   fixture to a repository that has none, write one here: a minimal truecolour
+   PNG, which is a header, one deflated scanline block and a checksum. */
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = buf => {
+  let c = 0xffffffff;
+  for (const byte of buf) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+
+function makePng(width, height, pixel) {
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  let p = 0;
+  for (let y = 0; y < height; y += 1) {
+    raw[p] = 0; // filter type: none
+    p += 1;
+    for (let x = 0; x < width; x += 1) {
+      const [r, g, b] = pixel(x, y);
+      raw[p] = r; raw[p + 1] = g; raw[p + 2] = b;
+      p += 3;
+    }
+  }
+  const chunk = (type, data) => {
+    const out = Buffer.alloc(data.length + 12);
+    out.writeUInt32BE(data.length, 0);
+    out.write(type, 4, 'ascii');
+    data.copy(out, 8);
+    out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // colour type: truecolour
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+// Wide, not square, with a flat scarlet centre band the crop keeps whatever
+// else happens, so the exported pixels can be checked against the preview.
+const PHOTO = {
+  name: 'portrait.png',
+  mimeType: 'image/png',
+  buffer: makePng(600, 300, (x, y) => (y > 90 && y < 210 ? [220, 40, 60] : [20, 60, 110]))
+};
 
 const results = [];
 const consoleErrors = [];
@@ -811,6 +867,156 @@ check('the page does not claim to have sent anything itself',
 
 await contact.close();
 await contactCtx.close();
+
+/* ----------------------------------------------- profile photo and stats */
+
+// The profile is the one page where a member changes how they appear
+// everywhere else, so the photo has to reach the header chip, survive a
+// reload, and be removable without trace.
+const photoCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const photo = await photoCtx.newPage();
+photo.on('console', msg => {
+  if (msg.type() === 'error') consoleErrors.push(`photo ${photo.url().split('/').pop()}: ${msg.text()}`);
+});
+photo.on('pageerror', error => consoleErrors.push(`photo pageerror: ${error.message}`));
+
+await photo.goto(`${BASE}/login.html`);
+await photo.fill('#email', 'demo@vitalconnect.com');
+await photo.fill('#password', 'Password123!');
+await photo.click('button[type="submit"]');
+await photo.waitForURL(/dashboard/);
+
+await photo.goto(`${BASE}/profile.html`);
+await photo.waitForSelector('.profile-stat');
+
+// Every figure in the profile header goes somewhere that lists those entries.
+const statLinks = await photo.$$eval('.profile-stat', nodes => nodes.map(node => [
+  node.querySelector('.profile-stat-label').textContent.trim(),
+  node.getAttribute('href')
+]));
+check('each profile figure links to its own entries',
+  JSON.stringify(statLinks) === JSON.stringify([
+    ['Moods', 'mood-history.html'],
+    ['Prayers', 'my-posts.html?tab=Prayer'],
+    ['Listings', 'my-posts.html?tab=Blessing'],
+    ['Requests', 'my-posts.html?tab=Help']
+  ]), JSON.stringify(statLinks));
+
+await photo.click('.profile-stat[href="my-posts.html?tab=Prayer"]');
+await photo.waitForURL(/my-posts/);
+await photo.waitForSelector('[data-tab]');
+check('a figure opens My Posts on the matching tab',
+  (await photo.locator('[data-tab][aria-selected="true"]').getAttribute('data-tab')) === 'Prayer');
+
+// A hand-edited or stale parameter must not leave the page with no tab at all.
+await photo.goto(`${BASE}/my-posts.html?tab=Nonsense`);
+await photo.waitForSelector('[data-tab]');
+check('an unknown tab parameter falls back to All',
+  (await photo.locator('[data-tab][aria-selected="true"]').getAttribute('data-tab')) === 'all' &&
+  await photo.locator('[data-tab][aria-selected="true"]').count() === 1);
+
+await photo.goto(`${BASE}/profile.html`);
+check('the profile starts on initials, not a photo',
+  await photo.locator('.avatar-edit .avatar img').count() === 0 &&
+  (await photo.textContent('#avatarPick')).includes('Add'));
+
+// A file that is not an image is dropped without opening the cropper.
+await photo.setInputFiles('#avatarFile',
+  { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+await photo.waitForTimeout(250);
+check('a file that is not an image never opens the cropper',
+  await photo.locator('.modal-crop').count() === 0);
+
+const [firstChooser] = await Promise.all([
+  photo.waitForEvent('filechooser'),
+  photo.click('#avatarPick')
+]);
+await firstChooser.setFiles(PHOTO);
+await photo.waitForSelector('.modal-crop');
+check('the button opens a file chooser, and a photo opens the cropper', true);
+
+await photo.fill('#vcCropZoom', '150');
+await photo.dispatchEvent('#vcCropZoom', 'input');
+await photo.waitForTimeout(100);
+
+// What the preview shows is what gets exported: the same paint routine runs
+// at both sizes, so the middle of the frame has to agree.
+const previewPixel = await photo.$eval('#vcCropCanvas', canvas => {
+  const data = canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
+  return [data[0], data[1], data[2]];
+});
+
+await photo.click('[data-modal-confirm]');
+const cropped = await photo.locator('.avatar-edit .avatar img')
+  .waitFor({ timeout: 5000 }).then(() => true, () => false);
+check('the cropped photo replaces the initials on the profile', cropped);
+
+const saved = await photo.evaluate(() => {
+  const me = JSON.parse(localStorage.getItem('vc_users'))
+    .find(user => user.email === 'demo@vitalconnect.com');
+  return me.avatar || '';
+});
+check('the photo is stored on the account as an image data URL',
+  /^data:image\/(webp|jpeg);base64,/.test(saved), saved.slice(0, 32));
+check('the stored photo is small enough to live in LocalStorage',
+  saved.length > 0 && saved.length < 400 * 1024, `${Math.round(saved.length / 1024)}kB`);
+
+const exportedPixel = await photo.evaluate(src => new Promise(resolve => {
+  const image = new Image();
+  image.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    const data = canvas.getContext('2d').getImageData(image.width / 2, image.height / 2, 1, 1).data;
+    resolve([data[0], data[1], data[2], image.width, image.height]);
+  };
+  image.src = src;
+}), saved);
+check('the export is a square at full avatar resolution',
+  exportedPixel[3] === 512 && exportedPixel[4] === 512, exportedPixel.slice(3).join('x'));
+check('the exported photo matches what the preview showed',
+  previewPixel.every((value, i) => Math.abs(value - exportedPixel[i]) <= 8),
+  `${previewPixel} vs ${exportedPixel.slice(0, 3)}`);
+
+check('the header chip shows the photo too, in the bar and the drawer',
+  await photo.locator('.user-chip .avatar img').count() === 2);
+check('the photo is decorative, so it is not read out twice',
+  await photo.getAttribute('.user-chip .avatar img', 'alt') === '');
+check('the button now offers to change the photo',
+  (await photo.textContent('#avatarPick')).includes('Change') &&
+  await photo.locator('#avatarClear').count() === 1);
+
+await photo.goto(`${BASE}/dashboard.html`);
+check('the photo survives a reload, on another page',
+  await photo.locator('.user-chip .avatar img').count() === 2);
+
+// Escape must leave the saved photo exactly as it was.
+await photo.goto(`${BASE}/profile.html`);
+const [secondChooser] = await Promise.all([
+  photo.waitForEvent('filechooser'),
+  photo.click('#avatarPick')
+]);
+await secondChooser.setFiles(PHOTO);
+await photo.waitForSelector('.modal-crop');
+await photo.keyboard.press('Escape');
+await photo.waitForSelector('.modal-crop', { state: 'detached' });
+check('cancelling the cropper changes nothing',
+  (await photo.evaluate(() => JSON.parse(localStorage.getItem('vc_users'))
+    .find(user => user.email === 'demo@vitalconnect.com').avatar)) === saved);
+check('focus returns to the button that opened it',
+  await photo.evaluate(() => document.activeElement.id) === 'avatarPick');
+
+await photo.click('#avatarClear');
+await photo.waitForSelector('.avatar-edit .avatar img', { state: 'detached' });
+check('removing the photo clears it from the record and the chrome',
+  await photo.evaluate(() => 'avatar' in JSON.parse(localStorage.getItem('vc_users'))
+    .find(user => user.email === 'demo@vitalconnect.com')) === false &&
+  await photo.locator('.user-chip .avatar img').count() === 0 &&
+  (await photo.textContent('.avatar-edit .avatar')).trim().length > 0);
+
+await photo.close();
+await photoCtx.close();
 
 await browser.close();
 

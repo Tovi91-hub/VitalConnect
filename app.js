@@ -512,6 +512,219 @@ const VitalConnect = (() => {
     });
   }
 
+  /**
+   * Opens a cropper and resolves with a square image as a data URL, or '' if
+   * the visitor backs out.
+   *
+   * Written against a canvas rather than CSS transforms on purpose: the
+   * preview is drawn with exactly the maths the export uses, scaled down, so
+   * what the visitor positions is what they get. A CSS-transformed preview
+   * drifts from the exported frame at the edges, which is precisely where
+   * someone cropping a face is paying attention.
+   *
+   * There is no cropping library here because there is no build step. It is
+   * about a hundred lines of pointer maths, which is cheaper than a dependency
+   * this project has promised not to take.
+   */
+  function cropImageToSquare(file, { output = 512, preview = 288, quality = 0.9 } = {}) {
+    return new Promise(resolve => {
+      if (!file || !file.type.startsWith('image/')) { resolve(''); return; }
+      if (file.size > 20 * 1024 * 1024) {
+        toast('That image is larger than 20MB. Please choose a smaller file.', 'warning');
+        resolve('');
+        return;
+      }
+
+      loadImage(file).then(source => {
+        if (!source) {
+          toast('That file could not be read as an image.', 'warning');
+          resolve('');
+          return;
+        }
+        openCropper(source, { output, preview, quality }, resolve);
+      });
+    });
+  }
+
+  /**
+   * Decodes the file, honouring EXIF orientation. A photo taken on a phone is
+   * routinely stored sideways with a rotation flag, and ignoring it is how an
+   * upload ends up on its side. createImageBitmap applies the flag where it is
+   * supported; the <img> fallback relies on the browser doing it, which modern
+   * ones do by default.
+   */
+  function loadImage(file) {
+    if (typeof createImageBitmap === 'function') {
+      return createImageBitmap(file, { imageOrientation: 'from-image' })
+        .catch(() => loadImageElement(file));
+    }
+    return loadImageElement(file);
+  }
+
+  function loadImageElement(file) {
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+      image.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      image.src = url;
+    });
+  }
+
+  /** WebP holds far more detail per byte than JPEG; not every browser writes it. */
+  function encodeCanvas(canvas, quality) {
+    const webp = canvas.toDataURL('image/webp', quality);
+    if (webp.startsWith('data:image/webp')) return webp;
+    return canvas.toDataURL('image/jpeg', quality);
+  }
+
+  function openCropper(source, { output, preview, quality }, resolve) {
+    const previousFocus = document.activeElement;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal modal-crop" role="dialog" aria-modal="true" aria-labelledby="vc-crop-title">
+        <h2 id="vc-crop-title">Position your photo</h2>
+        <p class="mini">Drag to move it. Use the slider or scroll to zoom.</p>
+        <div class="crop-stage">
+          <canvas id="vcCropCanvas" width="${preview}" height="${preview}"
+                  aria-label="Crop preview. Use the zoom slider and the rotate button below."></canvas>
+          <div class="crop-mask" aria-hidden="true"></div>
+        </div>
+        <div class="crop-controls">
+          <label class="visually-hidden" for="vcCropZoom">Zoom</label>
+          <input id="vcCropZoom" type="range" min="100" max="400" value="100" step="1">
+          <button type="button" class="btn-ghost" id="vcCropRotate">Rotate</button>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" data-modal-cancel>Cancel</button>
+          <button type="button" class="btn" data-modal-confirm>Use this photo</button>
+        </div>
+      </div>`;
+
+    const canvas = overlay.querySelector('#vcCropCanvas');
+    const context = canvas.getContext('2d');
+    const zoom = overlay.querySelector('#vcCropZoom');
+
+    const state = { scale: 1, x: 0, y: 0, rotation: 0 };
+
+    /* The scale at which the image exactly covers the crop square. Everything
+       else is expressed as a multiple of it, so the frame can never be filled
+       with blank canvas however the visitor drags or rotates. */
+    const baseScale = () => {
+      const turned = state.rotation % 180 !== 0;
+      const w = turned ? source.height : source.width;
+      const h = turned ? source.width : source.height;
+      return Math.max(preview / w, preview / h);
+    };
+
+    const clamp = () => {
+      const turned = state.rotation % 180 !== 0;
+      const w = (turned ? source.height : source.width) * baseScale() * state.scale;
+      const h = (turned ? source.width : source.height) * baseScale() * state.scale;
+      const limitX = Math.max(0, (w - preview) / 2);
+      const limitY = Math.max(0, (h - preview) / 2);
+      state.x = Math.min(limitX, Math.max(-limitX, state.x));
+      state.y = Math.min(limitY, Math.max(-limitY, state.y));
+    };
+
+    const paint = (target, size) => {
+      const ratio = size / preview;
+      const ctx = target.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(size / 2 + state.x * ratio, size / 2 + state.y * ratio);
+      ctx.rotate(state.rotation * Math.PI / 180);
+      const drawScale = baseScale() * state.scale * ratio;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(
+        source,
+        -source.width * drawScale / 2,
+        -source.height * drawScale / 2,
+        source.width * drawScale,
+        source.height * drawScale
+      );
+      ctx.restore();
+    };
+
+    const render = () => { clamp(); paint(canvas, preview); };
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    canvas.addEventListener('pointerdown', event => {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!dragging) return;
+      state.x += event.clientX - lastX;
+      state.y += event.clientY - lastY;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      render();
+    });
+    const endDrag = () => { dragging = false; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    canvas.addEventListener('wheel', event => {
+      event.preventDefault();
+      const next = Number(zoom.value) + (event.deltaY < 0 ? 8 : -8);
+      zoom.value = String(Math.min(400, Math.max(100, next)));
+      state.scale = Number(zoom.value) / 100;
+      render();
+    }, { passive: false });
+
+    zoom.addEventListener('input', () => { state.scale = Number(zoom.value) / 100; render(); });
+    overlay.querySelector('#vcCropRotate').addEventListener('click', () => {
+      state.rotation = (state.rotation + 90) % 360;
+      state.x = 0;
+      state.y = 0;
+      render();
+    });
+
+    const close = result => {
+      document.removeEventListener('keydown', onKeydown, true);
+      overlay.remove();
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+      if (typeof source.close === 'function') source.close();
+      resolve(result);
+    };
+
+    const onKeydown = event => {
+      if (event.key === 'Escape') { event.preventDefault(); close(''); return; }
+      if (event.key !== 'Tab') return;
+      const focusable = overlay.querySelectorAll('button, input');
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+
+    overlay.querySelector('[data-modal-cancel]').addEventListener('click', () => close(''));
+    overlay.querySelector('[data-modal-confirm]').addEventListener('click', () => {
+      const out = document.createElement('canvas');
+      out.width = output;
+      out.height = output;
+      paint(out, output);
+      try {
+        close(encodeCanvas(out, quality));
+      } catch {
+        toast('That image could not be processed.', 'error');
+        close('');
+      }
+    });
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(''); });
+    document.addEventListener('keydown', onKeydown, true);
+
+    document.body.appendChild(overlay);
+    render();
+    overlay.querySelector('[data-modal-confirm]').focus();
+  }
+
   /* ================================================================== *
    * Chrome
    * ================================================================== */
@@ -550,6 +763,20 @@ const VitalConnect = (() => {
   const initials = (name = '') =>
     String(name).trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase() || '?';
 
+  /**
+   * The header chip and the profile header draw the same circle, so the markup
+   * lives in one place: the member's photo where they have set one, their
+   * initials otherwise. The photo is decorative in both places — the member's
+   * name is already written next to it — so the alt text stays empty rather
+   * than making a screen reader read the name twice.
+   */
+  function avatarMarkup(user, extraClass = '') {
+    const className = `avatar${extraClass ? ' ' + extraClass : ''}`;
+    const src = user && user.avatar ? Core.safeUrl(user.avatar) : '';
+    if (src) return `<span class="${className}"><img src="${escAttr(src)}" alt=""></span>`;
+    return `<span class="${className}" aria-hidden="true">${esc(initials(user && user.name))}</span>`;
+  }
+
   function renderShell() {
     logoInstance = 0;
     const current = pathName();
@@ -559,7 +786,7 @@ const VitalConnect = (() => {
 
     if (header) {
       const authControls = session
-        ? `<a class="user-chip" href="profile.html"><span class="avatar" aria-hidden="true">${esc(initials(session.name))}</span><span class="user-chip-name">${esc(session.name)}</span></a>
+        ? `<a class="user-chip" href="profile.html">${avatarMarkup(findUser(session.email) || session)}<span class="user-chip-name">${esc(session.name)}</span></a>
            <button class="btn-ghost" type="button" data-logout>Sign out</button>`
         : `<a class="btn-ghost" href="login.html">Login</a><a class="btn" href="register.html">Get Started</a>`;
 
@@ -1091,7 +1318,8 @@ const VitalConnect = (() => {
     getSession, setSession, logout, findUser, requireAuth, safeNext, randomSalt,
     setFlash, SESSION_HOURS, claimGuestMoods, isSampleAuthor,
     // chrome
-    renderShell, dashboardSidebar, initials, applyTheme, toggleTheme, currentTheme,
+    renderShell, dashboardSidebar, initials, avatarMarkup, cropImageToSquare,
+    applyTheme, toggleTheme, currentTheme,
     // feedback
     createNotice, toast, confirmAction, setFieldError, clearFieldErrors,
     // files
