@@ -305,6 +305,9 @@ p:last-child { margin-bottom: 0; }
   flex-shrink: 0;
 }
 .avatar-lg { width: 64px; height: 64px; font-size: 1.3rem; }
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-xl { width: 96px; height: 96px; font-size: 2rem; }
 
 .icon-btn {
   display: inline-grid;
@@ -690,6 +693,39 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
 }
 .modal h2 { margin-bottom: var(--space-2); font-size: 1.25rem; }
 
+.modal-crop { width: min(360px, 100%); }
+.crop-stage {
+  position: relative;
+  width: 288px;
+  max-width: 100%;
+  margin: var(--space-4) auto 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.crop-stage canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+.crop-stage canvas:active { cursor: grabbing; }
+/* A ring showing the circle the avatar will be cropped to, over a dimmed square. */
+.crop-mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(9, 17, 28, .45);
+  outline: 2px solid rgba(255, 255, 255, .85);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+.crop-controls {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: var(--space-4);
+}
+.crop-controls input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--brand); }
+
+.avatar-edit { display: grid; justify-items: center; gap: var(--space-2); }
+.avatar-edit .link-button { font-size: .85rem; }
+
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ==================================================================== *
@@ -912,9 +948,19 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
 .profile-header h1 { margin-bottom: var(--space-1); font-size: 1.6rem; }
 .profile-header .mini { margin: 0; }
 .profile-stats { display: flex; flex-wrap: wrap; gap: var(--space-5); margin: 0 0 0 auto; }
-.profile-stats div { text-align: center; }
-.profile-stats dt { font-size: .82rem; color: var(--muted); }
-.profile-stats dd { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--brand); }
+.profile-stat {
+  display: block;
+  min-width: 72px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  text-decoration: none;
+  transition: background .15s ease, border-color .15s ease;
+}
+.profile-stat:hover { background: var(--surface-soft); border-color: var(--line); text-decoration: none; }
+.profile-stat-label { display: block; font-size: .82rem; color: var(--muted); }
+.profile-stat-value { display: block; font-size: 1.5rem; font-weight: 700; color: var(--brand); }
 
 .danger-zone { border-color: var(--danger-line); }
 
@@ -1039,6 +1085,15 @@ legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; font-size:
   .form-actions .btn-secondary { flex: 1 1 auto; }
   .toast-region { left: var(--space-3); right: var(--space-3); width: auto; }
   .bar-wrap { grid-template-columns: 78px minmax(0, 1fr) 30px; }
+  /* Four figures across is too wide for a phone: space-between strands the
+     last one alone on its own row. Two by two instead. */
+  .profile-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    width: 100%;
+    margin-left: 0;
+  }
   .collection-grid { grid-template-columns: 1fr; }
   .section-head { flex-direction: column; }
 }

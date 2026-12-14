@@ -779,7 +779,14 @@ function initMyPosts() {
   const session = VitalConnect.getSession();
   if (!shell || !session) return;
 
-  const state = { tab: 'all', search: '' };
+  const TABS = [['all', 'All'], ['Prayer', 'Prayers'], ['Blessing', 'Listings'], ['Help', 'Requests'], ['Mood', 'Moods']];
+
+  // profile.html deep-links into a single tab, e.g. my-posts.html?tab=Prayer.
+  const requested = new URLSearchParams(window.location.search).get('tab');
+  const state = {
+    tab: TABS.some(([id]) => id === requested) ? requested : 'all',
+    search: ''
+  };
 
   const collect = () => {
     const mine = (key, kind, config) =>
@@ -811,8 +818,6 @@ function initMyPosts() {
       }))
     ].sort(VitalConnect.byNewest);
   };
-
-  const TABS = [['all', 'All'], ['Prayer', 'Prayers'], ['Blessing', 'Listings'], ['Help', 'Requests'], ['Mood', 'Moods']];
 
   shell.innerHTML = `
     ${VitalConnect.dashboardSidebar('my-posts.html')}
