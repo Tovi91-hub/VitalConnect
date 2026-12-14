@@ -762,6 +762,56 @@ check('a returning visitor sees today\'s entry, not a blank grid',
 await offline.close();
 await offlineCtx.close();
 
+/* ------------------------------------------------------------- contact */
+
+// This form used to thank you for an empty message. It carries novalidate, so
+// nothing but its own handler stands between a blank submit and a success
+// notice, and for a while nothing did.
+const contactCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const contact = await contactCtx.newPage();
+
+await contact.goto(`${BASE}/contact.html`);
+await contact.click('#contactForm button[type="submit"]');
+await contact.waitForTimeout(200);
+check('an empty contact form is refused, not thanked',
+  await contact.locator('.field-error').count() === 4 &&
+  await contact.locator('#contactForm [aria-invalid="true"]').count() === 4 &&
+  !(await contact.locator('#contactFeedback').innerText()).toLowerCase().includes('thank'));
+check('the first invalid field takes focus',
+  await contact.evaluate(() => document.activeElement.id) === 'name');
+
+await contact.goto(`${BASE}/contact.html`);
+await contact.fill('#name', 'Ada');
+await contact.fill('#email', 'not-an-email');
+await contact.fill('#subject', 'Hello');
+await contact.fill('#message', 'This message is comfortably long enough.');
+await contact.click('#contactForm button[type="submit"]');
+await contact.waitForTimeout(200);
+check('a malformed email address is caught',
+  await contact.locator('#email-error').count() === 1 &&
+  await contact.locator('#contactMailto').count() === 0);
+
+await contact.goto(`${BASE}/contact.html`);
+await contact.fill('#name', 'Ada Lovelace');
+await contact.fill('#email', 'ada@example.com');
+await contact.fill('#subject', 'Feedback on the <chart>');
+await contact.fill('#message', 'The trend chart is lovely & clear.');
+await contact.click('#contactForm button[type="submit"]');
+await contact.waitForTimeout(400);
+const mailto = await contact.locator('#contactMailto').getAttribute('href');
+check('a valid message becomes a real mailto link',
+  !!mailto && mailto.startsWith('mailto:support@myvitalharmony.com?subject='), mailto);
+// Angle brackets and ampersands in a subject must survive as data rather than
+// breaking out of either the URL or the attribute they are written into.
+check('contact fields are encoded, not injected',
+  !!mailto && mailto.includes('%3Cchart%3E') && mailto.includes('%26') &&
+  !mailto.includes('<chart>'), mailto);
+check('the page does not claim to have sent anything itself',
+  !(await contact.locator('#contactFeedback').innerText()).toLowerCase().includes('has been captured'));
+
+await contact.close();
+await contactCtx.close();
+
 await browser.close();
 
 /* -------------------------------------------------------------- summary */

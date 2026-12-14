@@ -26,7 +26,7 @@ function writeGuest(entries) {
 function reflectionFor(tone) {
   switch (tone) {
     case 'positive':
-      return 'Worth noticing. Good stretches are as much a pattern as hard ones.';
+      return 'Worth noticing. Good stretches are a pattern too.';
     case 'caution':
       return 'Noted. Naming it is the part most people skip.';
     case 'alert':
@@ -38,9 +38,9 @@ function reflectionFor(tone) {
 
 /** Encourages the next check-in without inventing a number. */
 function progressLine(days) {
-  if (days <= 1) return 'That is day one. Three days in, the shape starts to show.';
-  if (days === 2) return 'Two days down. One more and there is a line to read.';
-  return `${days} days logged. Your pattern is becoming readable.`;
+  if (days <= 1) return 'Day one. Three days in, the shape starts to show.';
+  if (days === 2) return 'Two days down. One more makes a line.';
+  return `${days} days logged. The pattern is getting readable.`;
 }
 
 /** How many distinct days the visitor has checked in. */
@@ -141,8 +141,8 @@ function renderBlocked(mount, moodName) {
   mount.innerHTML = `
     <h2 class="checkin-title">${VitalConnect.esc(moodName)} — noted.</h2>
     <p class="mini">
-      This browser is blocking site storage, so the entry could not be kept.
-      Private browsing usually causes that. Everything still works in a normal window.
+      This browser is blocking storage, so the entry was not kept. Private
+      browsing usually causes that.
     </p>
     <div class="badge-row" style="margin-top:20px">
       <button type="button" class="btn-ghost" id="homeRetry">Try again</button>
@@ -159,7 +159,7 @@ function renderResult(mount, entries, entry, options = {}) {
     <p class="eyebrow">Checked in · ${VitalConnect.esc(VitalConnect.relativeTime(entry.createdAt))}</p>
     <h2 class="checkin-title">${VitalConnect.esc(entry.mood)}.</h2>
     <p class="mini">${VitalConnect.esc(returning
-      ? 'That is what you logged today. Change it if the day has turned.'
+      ? 'What you logged today. Change it if the day has turned.'
       : reflectionFor(meta.tone))}</p>
 
     ${renderStrip(entries)}
@@ -178,7 +178,7 @@ function renderResult(mount, entries, entry, options = {}) {
         <button type="button" class="btn-ghost" id="homeAgain">Check in again</button>
       </div>
       <p class="mini">
-        An account is free, stays on this device, and unlocks your chart and CSV export.
+        Free, stays on this device, unlocks your chart and CSV export.
         <button type="button" class="link-button" id="homeUndo">${returning
           ? 'Remove today&rsquo;s entry'
           : 'Tapped the wrong one?'}</button>

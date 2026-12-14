@@ -55,7 +55,7 @@
       <div class="container center">
         <h1>Contact</h1>
         <p class="lead" style="margin-inline:auto">
-          Questions about the project, or feedback on the site? Send a note.
+          Questions about VitalConnect, or feedback on the site? Send a note.
         </p>
       </div>
     </section>
@@ -63,9 +63,9 @@
     <section class="container">
       <div class="card form-card">
         <div class="notice info">
-          This form demonstrates front-end validation and usability. On static hosting
-          there is no mail server, so submissions are acknowledged here rather than
-          delivered.
+          There is no mail server behind this page, so nothing is sent from here.
+          Fill this in and it opens your own email app with the message ready to
+          send to <strong>support@myvitalharmony.com</strong>.
         </div>
         <div id="contactFeedback"></div>
         <form id="contactForm" novalidate>
@@ -99,20 +99,74 @@
   <script src="app.js" defer></script>
   <script>
     /* Registered on DOMContentLoaded, which fires after the deferred app.js has
-       booted, so VitalConnect is available. Replaces the inline onsubmit
-       attribute the previous version used. */
+       booted, so VitalConnect is available.
+
+       There is no server to post to, so a valid message is handed to the
+       visitor's own mail client instead. That is the only way a static page can
+       actually deliver anything, and it beats the previous behaviour, which was
+       to thank the sender for a message that went nowhere. */
     document.addEventListener('DOMContentLoaded', function () {
       var form = document.querySelector('#contactForm');
       if (!form) return;
 
+      var TO = 'support@myvitalharmony.com';
+      var feedback = document.querySelector('#contactFeedback');
+
       form.addEventListener('submit', function (event) {
         event.preventDefault();
-        document.querySelector('#contactFeedback').innerHTML = VitalConnect.createNotice(
-          'Thank you. Your message has been captured for demonstration purposes.',
+        VitalConnect.clearFieldErrors(form);
+        feedback.innerHTML = '';
+
+        var values = {
+          name: form.name.value.trim(),
+          email: form.email.value.trim(),
+          subject: form.subject.value.trim(),
+          message: form.message.value.trim()
+        };
+
+        /* Checked here rather than left to the browser: the form carries
+           novalidate so these messages appear in the page, where a screen
+           reader announces them, instead of in a native bubble. */
+        var errors = {};
+        if (!values.name) errors.name = 'Enter your name.';
+        if (!values.email) errors.email = 'Enter your email address.';
+        else if (!VitalConnect.validateEmail(values.email)) {
+          errors.email = 'Enter a valid email address, for example name@example.com.';
+        }
+        if (!values.subject) errors.subject = 'Add a subject.';
+        if (!values.message) errors.message = 'Write your message.';
+        else if (values.message.length < 10) errors.message = 'Add a little more detail.';
+
+        var failed = Object.keys(errors);
+        if (failed.length) {
+          failed.forEach(function (field) {
+            VitalConnect.setFieldError(form[field], errors[field]);
+          });
+          feedback.innerHTML = VitalConnect.createNotice(
+            'Check the highlighted field' + (failed.length === 1 ? '' : 's') + ' and try again.',
+            'warning'
+          );
+          form[failed[0]].focus();
+          return;
+        }
+
+        var body = values.message + '\n\n\u2014 ' + values.name + ' (' + values.email + ')';
+        var href = VitalConnect.safeUrl(
+          'mailto:' + TO +
+          '?subject=' + encodeURIComponent(values.subject) +
+          '&body=' + encodeURIComponent(body)
+        );
+
+        /* A mailto can be a dead end: plenty of desktops have no mail client
+           registered. The link is shown as well as followed, so the message is
+           never trapped in a form that silently did nothing. */
+        feedback.innerHTML = VitalConnect.createNotice(
+          'Your email app should be opening. If it did not, ' +
+          '<a id="contactMailto" href="' + VitalConnect.escAttr(href) + '">open the message</a> ' +
+          'or write to ' + TO + ' yourself.',
           'success'
         );
-        VitalConnect.toast('Message received.', 'success');
-        form.reset();
+        try { window.location.href = href; } catch (error) { /* link above still works */ }
       });
     });
   </script>

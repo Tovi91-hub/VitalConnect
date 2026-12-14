@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>About | VitalConnect</title>
+  <title>How it works | VitalConnect</title>
   <meta name="description" content="How VitalConnect works: a one-tap daily check-in that turns into a readable pattern, built to run entirely in your browser with no server behind it.">
   <meta name="theme-color" content="#00715a">
   <link rel="canonical" href="https://vitalconnect.myvitalharmony.com/about.html">
-  <meta property="og:title" content="About | VitalConnect">
+  <meta property="og:title" content="How it works | VitalConnect">
   <meta property="og:description" content="How VitalConnect works: a one-tap daily check-in that turns into a readable pattern, built to run entirely in your browser with no server behind it.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vitalconnect.myvitalharmony.com/about.html">
@@ -17,7 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="VitalConnect, a community wellness module from MyVital Harmony">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="About | VitalConnect">
+  <meta name="twitter:title" content="How it works | VitalConnect">
   <meta name="twitter:description" content="How VitalConnect works: a one-tap daily check-in that turns into a readable pattern, built to run entirely in your browser with no server behind it.">
   <meta name="twitter:image" content="https://vitalconnect.myvitalharmony.com/og-image.png">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -53,11 +53,10 @@
 
     <section class="page-header">
       <div class="container center">
-        <h1>About VitalConnect</h1>
+        <h1>How it works</h1>
         <p class="lead" style="margin-inline:auto">
-          A member-facing community space for clinics, group practices and wellness
-          programs — running entirely in the browser, with no app store, no download and
-          no server to maintain.
+          Tap how you feel. Do it again tomorrow. After a week you can see the
+          shape of it &mdash; and none of it ever leaves your device.
         </p>
       </div>
     </section>
@@ -65,26 +64,20 @@
     <section class="section">
       <div class="container grid grid-2">
         <article class="card">
-          <h2>The problem</h2>
+          <h2>Why a check-in</h2>
           <p class="mini">
-            Nobody notices a bad stretch while it is happening. It arrives one tired
-            day at a time, and by the time it is obvious it has usually been weeks.
-            The same blindness affects groups that coordinate care over group chats and
-            notice boards, where requests scroll away and nobody can tell what has been
-            answered.
-            VitalConnect gives those needs a structured home: a request has a status, a
-            listing can be marked claimed, and a mood entry becomes a trend rather than
-            a passing comment.
+            Nobody notices a bad stretch while it is happening. It arrives one
+            tired day at a time, and by the time it is obvious it has been weeks.
+            A tap takes a second; thirty of them are a picture you cannot get
+            from memory.
           </p>
         </article>
         <article class="card">
-          <h2>The constraint</h2>
+          <h2>Why no server</h2>
           <p class="mini">
-            The hosting available for this project serves static files only — no
-            database, no server-side language, no build step. Every feature here is
-            therefore implemented in HTML, CSS, and vanilla JavaScript, with the
-            browser's LocalStorage standing in for the persistence layer a production
-            deployment would get from a server.
+            Your entries are written to your own browser and never sent anywhere.
+            There is nothing to breach, nothing to subpoena and nothing to sell,
+            because none of it reaches us in the first place.
           </p>
         </article>
       </div>
@@ -92,29 +85,13 @@
 
     <section class="section">
       <div class="container card">
-        <h2>How it is built</h2>
-        <div class="grid grid-2" style="margin-top:16px">
-          <div>
-            <h3>Architecture</h3>
-            <p class="mini">
-              <strong>core.js</strong> holds pure logic — hashing, validation,
-              formatting, statistics — with no browser APIs, so it can be unit tested
-              under Node. <strong>app.js</strong> adds storage, sessions, page chrome,
-              theming, and a small router. <strong>auth.js</strong>,
-              <strong>mood.js</strong>, and <strong>community.js</strong> each own one
-              area of the product and are loaded only by the pages that need them.
-            </p>
-          </div>
-          <div>
-            <h3>Data handling</h3>
-            <p class="mini">
-              Passwords are stored as salted, stretched SHA-256 digests rather than
-              plaintext. Collections are versioned, so an older browser's saved data is
-              migrated forward on load rather than being discarded. Corrupt or
-              oversized writes are caught and reported instead of silently failing.
-            </p>
-          </div>
-        </div>
+        <h2>Built to be checked</h2>
+        <p class="mini">
+          No frameworks, no dependencies, no tracking &mdash; so the whole thing
+          is small enough to read. Passwords are salted and stretched rather than
+          stored in the clear, saved data is migrated forward instead of
+          discarded, and failed writes are reported rather than swallowed.
+        </p>
       </div>
     </section>
 

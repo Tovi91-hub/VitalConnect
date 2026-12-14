@@ -600,7 +600,7 @@ const VitalConnect = (() => {
           <div class="container footer-grid">
             <div>
               <div class="footer-brand">${logoSvg()}</div>
-              <p class="mini">Check in with yourself in a single tap and watch the pattern appear. Private by construction: everything you write stays in your own browser. Made by <a href="https://myvitalharmony.com">MyVital Harmony</a>.</p>
+              <p class="mini">One tap a day, and the pattern appears. Nothing you write leaves your browser. Made by <a href="https://myvitalharmony.com">MyVital Harmony</a>.</p>
             </div>
             <div>
               <h3>Explore</h3>
