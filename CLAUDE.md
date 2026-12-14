@@ -61,7 +61,7 @@ node tests/core.test.mjs        # 45 unit tests, no dependencies
 node tests/site.test.mjs        # 207 static checks, no dependencies
 
 npx http-server -p 8127 -s .    # one terminal
-node tests/e2e.mjs              # 113 browser checks (Playwright)
+node tests/e2e.mjs              # 119 browser checks (Playwright)
 ```
 
 Playwright is installed globally, not in the project. Resolve it through
